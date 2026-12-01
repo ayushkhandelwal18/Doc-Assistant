@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  ENGINEER
+  HEAD_OFFICE
+}
+
+enum DocumentStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum DocumentType {
+  CONTRACT
+  TECHNICAL_SPECIFICATION
+  QUALITY_MANUAL
+  CIRCULAR
+  MOM
+  OTHER
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model User {
+  id                 String        @id @default(uuid()) @db.Uuid
+  email              String        @unique @db.VarChar(254)
+  passwordHash       String
+  fullName           String
+  role               UserRole      @default(ENGINEER)
+  isActive           Boolean       @default(true)
+  isDemoAccount      Boolean       @default(false)
+  assignedPackages   UserPackage[]
+  documentsCreated   Document[]    @relation("DocumentCreatedBy")
+  documentVersions   DocumentVersion[] @relation("VersionCreatedBy")
+  conversations      Conversation[]
+  messages           Message[]     @relation("MessageAuthor")
+  feedback           Feedback[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([role, isActive])
+  @@index([isDemoAccount])
+}
+
+model Package {
+  id          String        @id @default(uuid()) @db.Uuid
+  code        String        @unique @db.VarChar(32)
+  name        String
+  description String?
+  users       UserPackage[]
+  documents   Document[]
+  conversations Conversation[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([name])
+}
+
+model UserPackage {
+  userId    String   @db.Uuid
+  packageId String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package   Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, packageId])
+  @@index([packageId, userId])
+}
+
+model Document {
+  id          String           @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  type        DocumentType     @default(OTHER)
+  status      DocumentStatus   @default(QUEUED)
+  packageId   String           @db.Uuid
+  createdById String?          @db.Uuid
+  package     Package          @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  createdBy   User?            @relation("DocumentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  versions    DocumentVersion[]
+  feedback    Feedback[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([packageId, status])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model DocumentVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  documentId   String   @db.Uuid
+  version      Int
+  storageKey   String?
+  fileName     String?
+  contentType  String?
+  sizeBytes    BigInt?
+  sha256       String?
+  createdById  String?  @db.Uuid
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdBy    User?    @relation("VersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@unique([documentId, version])
+  @@index([createdById])
+}
+
+model Conversation {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  packageId String?   @db.Uuid
+  title     String?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package   Package?  @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, updatedAt])
+  @@index([packageId])
+}
+
+model Message {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @db.Uuid
+  authorId       String?       @db.Uuid
+  role           MessageRole
+  content        String        @db.Text
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author         User?         @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([authorId])
+}
+
+model Feedback {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  documentId String?   @db.Uuid
+  rating     Int?      @db.SmallInt
+  comment    String?   @db.Text
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([documentId])
+}

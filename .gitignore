@@ -1,0 +1,24 @@
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Uploaded documents
+uploads/
+server/uploads/
+
+# Local editor and operating system files
+.vscode/
+.DS_Store
+Thumbs.db
