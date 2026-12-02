@@ -3,10 +3,11 @@ import { config } from '../config/env.js';
 import { authenticateUser } from '../services/auth.service.js';
 
 function sessionCookieOptions() {
+  const isCrossSite = config.cookieSameSite === 'none';
   return {
     httpOnly: true,
-    secure: config.nodeEnv === 'production',
-    sameSite: 'lax',
+    secure: config.nodeEnv === 'production' || isCrossSite,
+    sameSite: config.cookieSameSite,
     path: '/api',
   };
 }

@@ -74,15 +74,15 @@ async function main() {
     runStep('node', ['server/scripts/seed-sample-corpus.js']);
   }
 
-  console.log('[startup] Launching API server (3000), background worker, and React client (5173)...');
+  console.log('[startup] Launching API server (3000) and React client (5173)...');
+  console.log('[startup] Upload PDFs in Admin Document Management and click "Process / Start Indexing" to index them.');
   const children = [
     spawnService('api', 'npm', ['--prefix', 'server', 'start'], rootDir),
-    spawnService('worker', 'npm', ['--prefix', 'server', 'run', 'worker'], rootDir),
     spawnService('client', 'npm', ['--prefix', 'client', 'run', 'dev'], rootDir),
   ];
 
   const shutdown = () => {
-    console.log('\n[startup] Shutting down API, worker, and client processes...');
+    console.log('\n[startup] Shutting down API and client processes...');
     for (const child of children) {
       if (!child.killed) child.kill('SIGTERM');
     }

@@ -17,6 +17,9 @@ import packageRouter from './routes/package.routes.js';
 
 const app = express();
 
+if (config.trustProxy !== false) {
+  app.set('trust proxy', config.trustProxy);
+}
 app.use(helmet());
 app.use((request, response, next) => {
   request.id = randomUUID();

@@ -1,6 +1,6 @@
 {
-  "createdAt": "2026-12-02T11:47:03.312Z",
-  "liveFlag": true,
+  "createdAt": "2026-12-02T14:46:04.015Z",
+  "liveFlag": false,
   "annotationStatus": "Complete: 25 source-verified evaluation cases grounded against the NH-48 25-PDF (600-page) project corpus.",
   "totalCases": 25,
   "evaluatedCases": 25,
@@ -158,12 +158,12 @@
           ]
         },
         {
-          "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
-          "documentNumber": "NH48-MOM-101",
-          "pageStart": 1,
-          "pageEnd": 12,
-          "clauseNumber": "Clause 2.11",
-          "score": 0.0269,
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 87,
+          "pageEnd": 98,
+          "clauseNumber": "600.95",
+          "score": 0.0268,
           "sources": [
             "semantic",
             "keyword"
@@ -175,7 +175,7 @@
           "pageStart": 16,
           "pageEnd": 28,
           "clauseNumber": "7.26",
-          "score": 0.0254,
+          "score": 0.0255,
           "sources": [
             "semantic",
             "keyword"
@@ -184,10 +184,10 @@
         {
           "documentTitle": "Technical Specification for Highways & Bridges",
           "documentNumber": "NH48-TS-002",
-          "pageStart": 54,
-          "pageEnd": 65,
-          "clauseNumber": "600.62",
-          "score": 0.0252,
+          "pageStart": 43,
+          "pageEnd": 54,
+          "clauseNumber": "600.51",
+          "score": 0.0249,
           "sources": [
             "semantic",
             "keyword"
@@ -256,12 +256,24 @@
           ]
         },
         {
+          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
+          "documentNumber": "NH48-MOM-103",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0276,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
           "documentTitle": "Technical Specification for Highways & Bridges",
           "documentNumber": "NH48-TS-002",
           "pageStart": 21,
           "pageEnd": 32,
           "clauseNumber": "600.29",
-          "score": 0.028,
+          "score": 0.0268,
           "sources": [
             "semantic",
             "keyword"
@@ -270,29 +282,16 @@
         {
           "documentTitle": "Conditions of Contract (NH-48)",
           "documentNumber": "NH48-CON-001",
-          "pageStart": 29,
-          "pageEnd": 33,
-          "clauseNumber": "15.29",
-          "score": 0.0273,
-          "sources": [
-            "semantic",
-            "keyword"
-          ]
-        },
-        {
-          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
-          "documentNumber": "NH48-MOM-103",
           "pageStart": 1,
-          "pageEnd": 12,
-          "clauseNumber": "Clause 2.11",
-          "score": 0.0272,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.0164,
           "sources": [
-            "semantic",
-            "keyword"
+            "semantic"
           ]
         }
       ],
-      "actualAnswer": "* All bridge deck slabs, girders, and pier caps shall utilize Grade M40 structural concrete produced in an automated batching plant with minimum cementitious content of 360 kg per cubic metre and maximum water-cement ratio of 0.42. [Technical Specification for Highways & Bridges, Page 3]\n* Substructure foundations and abutments shall utilize Grade M35 concrete unless higher exposure class requires M40. [Technical Specification for Highways & Bridges, Page 3]",
+      "actualAnswer": "* Clause 1704 Structural Concrete Grades and Mix Design [Technical Specification for Highways & Bridges, Page 3]\n* All bridge deck slabs, girders, and pier caps shall utilize Grade M40 structural concrete produced in an automated batching plant with minimum cementitious content of 360 kg per cubic metre and maximum water-cement ratio of 0.42. [Technical Specification for Highways & Bridges, Page 3]\n* Substructure foundations and abutments shall utilize Grade M35 concrete unless higher exposure class requires M40. [Technical Specification for Highways & Bridges, Page 3]",
       "citations": [
         "Technical Specification for Highways & Bridges, Page 3"
       ],
@@ -348,7 +347,7 @@
           "pageStart": 2,
           "pageEnd": 2,
           "clauseNumber": "Clause 4.5",
-          "score": 0.0323,
+          "score": 0.032,
           "sources": [
             "semantic",
             "keyword"
@@ -360,7 +359,7 @@
           "pageStart": 2,
           "pageEnd": 2,
           "clauseNumber": "Clause 4.5",
-          "score": 0.0317,
+          "score": 0.032,
           "sources": [
             "semantic",
             "keyword"
@@ -391,7 +390,7 @@
           ]
         }
       ],
-      "actualAnswer": "* Wet Mix Macadam (WMM) shall consist of clean, crushed, graded aggregates premixed with water in a pugmill or mechanical mixer to the required optimum moisture content. [Technical Specification for Highways & Bridges, Page 1]\n* For WMM, the Aggregate Impact Value (AIV) shall not exceed 30 percent, Combined Flakiness and Elongation Index shall not exceed 35 percent, and compacted field dry density shall be at least 98 percent of Maximum Dry Density (MDD). [Technical Specification for Highways & Bridges, Page 1]\n* WMM shall be laid in compacted layers not exceeding 200 mm thickness using a self-propelled paver finisher. [Technical Specification for Highways & Bridges, Page 1]",
+      "actualAnswer": "* Clause 406 Wet Mix Macadam (WMM) [Technical Specification for Highways & Bridges, Page 1]\n* Wet Mix Macadam (WMM) shall consist of clean, crushed, graded aggregates premixed with water in a pugmill or mechanical mixer to the required optimum moisture content. [Technical Specification for Highways & Bridges, Page 1]\n* For WMM, the Aggregate Impact Value (AIV) shall not exceed 30 percent, Combined Flakiness and Elongation Index shall not exceed 35 percent, and compacted field dry density shall be at least 98 percent of Maximum Dry Density (MDD). [Technical Specification for Highways & Bridges, Page 1]\n* WMM shall be laid in compacted layers not exceeding 200 mm thickness using a self-propelled paver finisher. [Technical Specification for Highways & Bridges, Page 1]",
       "citations": [
         "Technical Specification for Highways & Bridges, Page 1"
       ],
@@ -491,12 +490,12 @@
           ]
         }
       ],
-      "actualAnswer": "* Under Clause 15.29, the Contractor shall maintain continuous quality control logs, chainage-wise survey benchmarks, and daily work inspection requests for contractual administration works along the NH-48 corridor prior to submitting interim payment certificates. [Conditions of Contract (NH-48), Page 33] [Conditions of Contract (NH-48), Page 33]\n* 15.29.1 Inspection Hold Points: No permanent layer or structural element covered under Clause 15.29 shall be covered without written clearance from the Engineer's Representative following field verification. [Conditions of Contract (NH-48), Page 29] [Conditions of Contract (NH-48), Page 33]\n* 15.29.2 Documentation: All test records, batching plant printouts, and calibration certificates referenced in this section shall be archived by package code and chainage. [Conditions of Contract (NH-48), Page 29] [Conditions of Contract (NH-48), Page 33]",
+      "actualAnswer": "* 15.29 Contractual Administration Execution and Verification Requirements [Conditions of Contract (NH-48), Page 33] [Conditions of Contract (NH-48), Page 33]\n* Under Clause 15.29, the Contractor shall maintain continuous quality control logs, chainage-wise survey benchmarks, and daily work inspection requests for contractual administration works along the NH-48 corridor prior to submitting interim payment certificates. [Conditions of Contract (NH-48), Page 33] [Conditions of Contract (NH-48), Page 33]\n* 15.29.1 Inspection Hold Points: No permanent layer or structural element covered under Clause [Conditions of Contract (NH-48), Page 33]\n* 15.29 shall be covered without written clearance from the Engineer's Representative following field verification. [Conditions of Contract (NH-48), Page 33]\n* 15.29.2 Documentation: All test records, batching plant printouts, and calibration certificates referenced in this section shall be archived by package code and chainage. [Conditions of Contract (NH-48), Page 33]",
       "citations": [
-        "Conditions of Contract (NH-48), Page 29",
+        "Conditions of Contract (NH-48), Page 33",
         "Conditions of Contract (NH-48), Page 33"
       ],
-      "citationResult": "VALID (Conditions of Contract (NH-48), Page 29; Conditions of Contract (NH-48), Page 33)",
+      "citationResult": "VALID (Conditions of Contract (NH-48), Page 33; Conditions of Contract (NH-48), Page 33)",
       "pass": true,
       "failureReason": null,
       "status": "evaluated",
@@ -590,7 +589,7 @@
           ]
         }
       ],
-      "actualAnswer": "* The concrete test frequency for structural concrete (M35 / M40) in Table 4.2 is 1 set of 6 cubes per 15 cum for pours $\\le$ 30 cum, and 1 per 30 cum for pours > 30 cum. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]\n* The acceptance criterion for structural concrete (M35 / M40) is a 28-day strength $\\ge$ $f_{ck}$ + 4 MPa. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]",
+      "actualAnswer": "* The test frequency for structural concrete (M35 / M40) in Table 4.2 is 1 set of 6 cubes per 15 cubic meters for pours up to or equal to 30 cubic meters, and 1 set per 30 cubic meters for pours greater than 30 cubic meters. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]\n* The acceptance criterion for structural concrete (M35 / M40) is a 28-day compressive strength greater than or equal to $f_{ck} + 4\\text{ MPa}$. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]",
       "citations": [
         "Quality Assurance Manual, Page 2",
         "Quality Assurance Manual, Page 2"
@@ -685,12 +684,11 @@
           ]
         }
       ],
-      "actualAnswer": "* For Dense Bituminous Macadam (DBM), the test frequency is 1 test per 400 tonnes (minimum 2 per day) for bitumen content and Marshall test, and the acceptance criteria are Marshall Stability >= 9.0 kN and bitumen content >= 4.5%. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]\n* For Bituminous Concrete (BC), the test frequency is 1 test per 400 tonnes for binder content and 1 core per 700 sqm for core density, and the acceptance criteria are core density >= 98% of laboratory density. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]",
+      "actualAnswer": "* For Dense Bituminous Macadam (DBM), the test frequency is 1 test per 400 tonnes (minimum 2 per day) and the acceptance criteria are Stability >= 9.0 kN and Bitumen >= 4.5%. [Quality Assurance Manual, Page 2]\n* For Bituminous Concrete (BC), the test frequency is 1 test per 400 tonnes and 1 core per 700 sqm, and the acceptance criteria are Density >= 98% lab density. [Quality Assurance Manual, Page 2]",
       "citations": [
-        "Quality Assurance Manual, Page 2",
         "Quality Assurance Manual, Page 2"
       ],
-      "citationResult": "VALID (Quality Assurance Manual, Page 2; Quality Assurance Manual, Page 2)",
+      "citationResult": "VALID (Quality Assurance Manual, Page 2)",
       "pass": true,
       "failureReason": null,
       "status": "evaluated",
@@ -708,7 +706,7 @@
         "accessControlViolation": false
       },
       "retrievalCount": 10,
-      "citationCount": 2
+      "citationCount": 1
     },
     {
       "id": "eval-007",
@@ -784,11 +782,12 @@
           ]
         }
       ],
-      "actualAnswer": "* For Subgrade, Table 4.2 specifies a field dry density and moisture test frequency of 1 set of 3 tests per 3,000 sqm. [Quality Assurance Manual, Page 2]\n* For Subgrade, the acceptance criteria are a field dry density and moisture of $\\ge 97\\%$ of Heavy Compaction MDD. [Quality Assurance Manual, Page 2]\n* For Granular Sub-Base (GSB), Table 4.2 specifies a gradation and Atterberg limits test frequency of 1 test per 400 cum. [Quality Assurance Manual, Page 2]\n* For Granular Sub-Base (GSB), the acceptance criteria are Liquid Limit (LL) $\\le 25\\%$ and Plasticity Index (PI) $\\le 6\\%$. [Quality Assurance Manual, Page 2]",
+      "actualAnswer": "* For Subgrade, the test frequency is 1 set of 3 tests per 3000 sqm for Field Dry Density & Moisture, and the acceptance criteria are $\\ge$ 97% of Heavy Compaction MDD. [Quality Assurance Manual, Page 2]\n* For Granular Sub-Base (GSB), the test frequency is 1 test per 400 cum for Gradation & Atterberg Limits, and the acceptance criteria are LL $\\le$ 25% and PI $\\le$ 6%. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]",
       "citations": [
+        "Quality Assurance Manual, Page 2",
         "Quality Assurance Manual, Page 2"
       ],
-      "citationResult": "VALID (Quality Assurance Manual, Page 2)",
+      "citationResult": "VALID (Quality Assurance Manual, Page 2; Quality Assurance Manual, Page 2)",
       "pass": true,
       "failureReason": null,
       "status": "evaluated",
@@ -806,7 +805,7 @@
         "accessControlViolation": false
       },
       "retrievalCount": 9,
-      "citationCount": 1
+      "citationCount": 2
     },
     {
       "id": "eval-008",
@@ -881,14 +880,14 @@
           "pageStart": 3,
           "pageEnd": 16,
           "clauseNumber": "7.14",
-          "score": 0.1681,
+          "score": 0.1677,
           "sources": [
             "keyword",
             "exact-clause"
           ]
         }
       ],
-      "actualAnswer": "* Yes, multiple circulars have amended the Clause 7.4 completion date: Circular 01 initially extended it from 31 March 2026 to 15 April 2026, Circular 02 superseded Circular 01 and further revised it to 30 April 2026, and Circular 03 proposed an extension to 30 June 2026 with an effective date of 1 January 2099. [Conditions of Contract (NH-48), Page 3] [Circular 01: First Revision to Completion Date, Page 1] [Circular 02: Revised Completion Date Extension, Page 1] [Circular 03: Proposed Future Completion Window, Page 1]\n* The binding completion date today is 30 April 2026, as Circular 03 is not yet effective (effective date 2099-01-01) and Circular 02 remains the latest effective rule. [Circular 02: Revised Completion Date Extension, Page 1] [Circular 03: Proposed Future Completion Window, Page 1]",
+      "actualAnswer": "* Yes, Circular 01 initially amended the Clause 7.4 completion date from 31 March 2026 to 15 April 2026, but that circular is superseded. [Conditions of Contract (NH-48), Page 3] [Circular 01: First Revision to Completion Date, Page 1]\n* Circular 02 superseded Circular 01 and amended the Clause 7.4 completion date to 30 April 2026. [Circular 01: First Revision to Completion Date, Page 1] [Circular 02: Revised Completion Date Extension, Page 1]\n* Circular 03 proposed extending the completion date to 30 June 2026, but its status is not-yet-effective as its effective date is 1 January 2099. [Circular 03: Proposed Future Completion Window, Page 1]\n* The binding completion date today is 30 April 2026. [Circular 02: Revised Completion Date Extension, Page 1] [Circular 03: Proposed Future Completion Window, Page 1]",
       "citations": [
         "Conditions of Contract (NH-48), Page 3",
         "Circular 01: First Revision to Completion Date, Page 1",
@@ -990,7 +989,7 @@
           ]
         }
       ],
-      "actualAnswer": "* Circular 03 proposes extending the Contract Clause 7.4 completion date to 30 June 2026, but this amendment has an effective date of 1 January 2099 and is not-yet-effective. [Circular 03: Proposed Future Completion Window, Page 1]\n* Until the effective date of 1 January 2099 arrives, the prior effective completion date of 30 April 2026 under Circular 02 remains binding. [Circular 03: Proposed Future Completion Window, Page 1] [Circular 02: Revised Completion Date Extension, Page 1]",
+      "actualAnswer": "* No, Circular 03 is a future-dated amendment proposing an extension to 30 June 2026 with an effective date of 1 January 2099, and its effective date has not arrived yet. [Circular 03: Proposed Future Completion Window, Page 1]\n* Until its effective date of 2099-01-01 arrives, the prior effective rule of 30 April 2026 established by Circular 02 remains binding. [Circular 03: Proposed Future Completion Window, Page 1] [Circular 02: Revised Completion Date Extension, Page 1]",
       "citations": [
         "Circular 03: Proposed Future Completion Window, Page 1",
         "Circular 02: Revised Completion Date Extension, Page 1"
@@ -1089,11 +1088,12 @@
           ]
         }
       ],
-      "actualAnswer": "* Circular 01 became effective on 1 February 2026. [Circular 01: First Revision to Completion Date, Page 1]\n* Circular 01 amended the Time for Completion under Clause 7.4 from 31 March 2026 to 15 April 2026. [Circular 01: First Revision to Completion Date, Page 1]\n* Circular 01 was issued due to monsoon utility clearance delays. [Circular 01: First Revision to Completion Date, Page 1]",
+      "actualAnswer": "* Circular 01 became effective on 1 February 2026. [Circular 01: First Revision to Completion Date, Page 1]\n* It amended Clause 7.4 to extend the Time for Completion from 31 March 2026 to 15 April 2026 (though this was subsequently superseded by Circular 02, which set the completion date to 30 April 2026). [Circular 01: First Revision to Completion Date, Page 1] [Circular 02: Revised Completion Date Extension, Page 1]\n* Circular 01 was issued due to monsoon utility clearance delays. [Circular 01: First Revision to Completion Date, Page 1]",
       "citations": [
-        "Circular 01: First Revision to Completion Date, Page 1"
+        "Circular 01: First Revision to Completion Date, Page 1",
+        "Circular 02: Revised Completion Date Extension, Page 1"
       ],
-      "citationResult": "VALID (Circular 01: First Revision to Completion Date, Page 1)",
+      "citationResult": "VALID (Circular 01: First Revision to Completion Date, Page 1; Circular 02: Revised Completion Date Extension, Page 1)",
       "pass": true,
       "failureReason": null,
       "status": "evaluated",
@@ -1111,7 +1111,7 @@
         "accessControlViolation": false
       },
       "retrievalCount": 8,
-      "citationCount": 1
+      "citationCount": 2
     },
     {
       "id": "eval-011",
@@ -1178,19 +1178,19 @@
           ]
         },
         {
-          "documentTitle": "Circular 06: Extended Bridge Pier Cap Wet Curing",
-          "documentNumber": "NH48-CIR-006",
-          "pageStart": 1,
-          "pageEnd": 6,
-          "clauseNumber": "Clause 20.5",
-          "score": 0.0303,
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0304,
           "sources": [
             "semantic",
             "keyword"
           ]
         }
       ],
-      "actualAnswer": "* Circular 04 amended Clause 505 (Dense Bituminous Macadam) to require approaches within 500 metres of toll plazas to use Polymer Modified Bitumen (PMB-40) instead of VG-40, with a minimum Marshall Stability of 12.0 kN. [Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1]",
+      "actualAnswer": "Circular 04 amended Clause 505 such that approaches within 500 metres of toll plazas must use Polymer Modified Bitumen (PMB-40) instead of VG-40. [Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1]\nThe minimum Marshall Stability requirement for DBM at toll-plaza approaches is amended to 12.0 kN. [Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1]",
       "citations": [
         "Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1"
       ],
@@ -1281,17 +1281,17 @@
         {
           "documentTitle": "Conditions of Contract (NH-48)",
           "documentNumber": "NH48-CON-001",
-          "pageStart": 29,
-          "pageEnd": 33,
-          "clauseNumber": "15.29",
-          "score": 0.0286,
+          "pageStart": 46,
+          "pageEnd": 50,
+          "clauseNumber": "15.46",
+          "score": 0.0287,
           "sources": [
             "semantic",
             "keyword"
           ]
         }
       ],
-      "actualAnswer": "* Under Clause 4.12.3, the Contractor notification window for adverse subsurface conditions was originally 14 days, and the Engineer's inspection window was 7 days. [Conditions of Contract (NH-48), Page 2]\n* Following Circular 05, the Contractor notification window for adverse subsurface conditions is reduced to 7 days, and the Engineer's inspection window is reduced to 3 working days. [Circular 05: Expedited Subsurface Inspection Window, Page 1]",
+      "actualAnswer": "* Under Clause 4.12.3, the original Contractor notification window for adverse subsurface conditions was 14 days, and the original Engineer inspection window was 7 days. [Conditions of Contract (NH-48), Page 2]\n* Following Circular 05, the Contractor notification window under Clause 4.12.3 is reduced to 7 days, and the Engineer's inspection window is reduced to 3 working days. [Circular 05: Expedited Subsurface Inspection Window, Page 1]",
       "citations": [
         "Conditions of Contract (NH-48), Page 2",
         "Circular 05: Expedited Subsurface Inspection Window, Page 1"
@@ -1593,7 +1593,7 @@
           ]
         }
       ],
-      "actualAnswer": "* The minimum illumination for active bridge deck concrete pours conducted after sunset under Clause 9.9 is 250 lux measured at the reinforcement working level. [Quality Assurance Manual, Page 59]\n* A standby diesel generator with a minimum rating of 62.5 kVA must remain connected before pouring begins. [Quality Assurance Manual, Page 59]",
+      "actualAnswer": "* The minimum illumination required at active bridge deck concrete pours conducted after sunset is 250 lux measured at the reinforcement working level. [Quality Assurance Manual, Page 59]\n* A standby diesel generator of a minimum 62.5 kVA rating must remain connected before pouring begins. [Quality Assurance Manual, Page 59]",
       "citations": [
         "Quality Assurance Manual, Page 59"
       ],
@@ -1691,7 +1691,7 @@
           ]
         }
       ],
-      "actualAnswer": "* Box culvert BC-04 at Ch. 12+400 was cleared for base slab concreting with M35 concrete. [MOM #101: PKG-01 Alignment & Culvert Review, Page 1]\n* Utility pole shifting at Ch. 14+100 was assigned to the state discom. [MOM #101: PKG-01 Alignment & Culvert Review, Page 1]",
+      "actualAnswer": "* Box culvert BC-04 at Ch. 12+400 was cleared for base slab concreting using M35 concrete. [MOM #101: PKG-01 Alignment & Culvert Review, Page 1]\n* Utility pole shifting at Ch. 14+100 was assigned to the state discom. [MOM #101: PKG-01 Alignment & Culvert Review, Page 1]",
       "citations": [
         "MOM #101: PKG-01 Alignment & Culvert Review, Page 1"
       ],
@@ -1981,7 +1981,7 @@
           ]
         }
       ],
-      "actualAnswer": "* Cloverleaf interchange loop B embankment is reinforced with geogrid layers spaced at 600 mm vertical intervals under MOM #302. [MOM #302: PKG-03 Interchange Embankment, Page 1]",
+      "actualAnswer": "* The cloverleaf interchange loop B embankment is reinforced with geogrid layers spaced at 600 mm vertical intervals. [MOM #302: PKG-03 Interchange Embankment, Page 1]",
       "citations": [
         "MOM #302: PKG-03 Interchange Embankment, Page 1"
       ],
@@ -2248,29 +2248,29 @@
         {
           "documentTitle": "Technical Specification for Highways & Bridges",
           "documentNumber": "NH48-TS-002",
-          "pageStart": 65,
-          "pageEnd": 76,
-          "clauseNumber": "600.73",
-          "score": 0.0292,
+          "pageStart": 32,
+          "pageEnd": 43,
+          "clauseNumber": "600.40",
+          "score": 0.0289,
           "sources": [
             "semantic",
             "keyword"
           ]
         },
         {
-          "documentTitle": "Bridge Inspection & Load Testing Manual",
-          "documentNumber": "NH48-BRG-006",
-          "pageStart": 12,
-          "pageEnd": 22,
-          "clauseNumber": "2.21",
-          "score": 0.0287,
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 43,
+          "pageEnd": 54,
+          "clauseNumber": "600.51",
+          "score": 0.0288,
           "sources": [
             "semantic",
             "keyword"
           ]
         }
       ],
-      "actualAnswer": "* A 50-year return period is specified for culvert hydraulics. [Drainage & Hydrology Design Basis Report, Page 1]\n* A 100-year return period is specified for major bridge scour depth calculations. [Drainage & Hydrology Design Basis Report, Page 1]",
+      "actualAnswer": "* A 50-year return period is specified for culvert hydraulics calculations. [Drainage & Hydrology Design Basis Report, Page 1]\n* A 100-year return period is specified for major bridge scour depth calculations. [Drainage & Hydrology Design Basis Report, Page 1]",
       "citations": [
         "Drainage & Hydrology Design Basis Report, Page 1"
       ],
@@ -2332,12 +2332,12 @@
           ]
         },
         {
-          "documentTitle": "Flexible & Rigid Pavement Design Report",
-          "documentNumber": "NH48-PAV-005",
-          "pageStart": 12,
-          "pageEnd": 22,
-          "clauseNumber": "2.21",
-          "score": 0.0313,
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0311,
           "sources": [
             "semantic",
             "keyword"
@@ -2349,26 +2349,26 @@
           "pageStart": 2,
           "pageEnd": 2,
           "clauseNumber": "Clause 4.5",
-          "score": 0.0313,
+          "score": 0.031,
           "sources": [
             "semantic",
             "keyword"
           ]
         },
         {
-          "documentTitle": "Quality Assurance Manual",
-          "documentNumber": "NH48-QM-003",
-          "pageStart": 1,
-          "pageEnd": 2,
-          "clauseNumber": "Clause 4.5",
-          "score": 0.0311,
+          "documentTitle": "Flexible & Rigid Pavement Design Report",
+          "documentNumber": "NH48-PAV-005",
+          "pageStart": 12,
+          "pageEnd": 22,
+          "clauseNumber": "2.21",
+          "score": 0.0308,
           "sources": [
             "semantic",
             "keyword"
           ]
         }
       ],
-      "actualAnswer": "* The specified pavement layer thicknesses are 50 mm BC (Bituminous Concrete), 120 mm DBM (Dense Bituminous Macadam), 250 mm WMM (Wet Mix Macadam), and 200 mm GSB (Granular Sub-Base). [Flexible & Rigid Pavement Design Report, Page 1]",
+      "actualAnswer": "* The pavement crust layer thicknesses specified are 50 mm BC (Bituminous Concrete), 120 mm DBM (Dense Bituminous Macadam), 250 mm WMM (Wet Mix Macadam), and 200 mm GSB (Granular Sub-Base). [Flexible & Rigid Pavement Design Report, Page 1]",
       "citations": [
         "Flexible & Rigid Pavement Design Report, Page 1"
       ],
@@ -2453,19 +2453,19 @@
           ]
         },
         {
-          "documentTitle": "Technical Specification for Highways & Bridges",
-          "documentNumber": "NH48-TS-002",
-          "pageStart": 87,
-          "pageEnd": 98,
-          "clauseNumber": "600.95",
-          "score": 0.0273,
+          "documentTitle": "MOM #201: PKG-02 ROB Pier P14 Pile Load Test",
+          "documentNumber": "NH48-MOM-201",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.027,
           "sources": [
             "semantic",
             "keyword"
           ]
         }
       ],
-      "actualAnswer": "* The Bridge Inspection & Load Testing Manual covers pre-commissioning visual inspection and non-destructive rebound hammer testing procedures for major bridges. [Bridge Inspection & Load Testing Manual, Page 1]",
+      "actualAnswer": "* Pre-commissioning visual inspection and non-destructive rebound hammer testing procedures for major bridges are specified. [Bridge Inspection & Load Testing Manual, Page 1]",
       "citations": [
         "Bridge Inspection & Load Testing Manual, Page 1"
       ],
@@ -2532,7 +2532,7 @@
           "pageStart": 21,
           "pageEnd": 32,
           "clauseNumber": "600.29",
-          "score": 0.0303,
+          "score": 0.0306,
           "sources": [
             "semantic",
             "keyword"

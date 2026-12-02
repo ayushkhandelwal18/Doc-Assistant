@@ -3,7 +3,13 @@ import { after, before, test } from 'node:test';
 import app from '../src/app.js';
 import { config } from '../src/config/env.js';
 import { prisma } from '../src/config/prisma.js';
-import { claimNextDocumentJob, recordDocumentJobFailure } from '../src/services/document-job.service.js';
+import {
+  claimDocumentJobByDocumentId,
+  claimNextDocumentJob,
+  recordDocumentJobFailure,
+  recoverStaleDocumentJobs,
+} from '../src/services/document-job.service.js';
+import { DocumentIndexingRunner } from '../src/services/document-indexing-runner.service.js';
 import { documentStorage } from '../src/services/document-storage.service.js';
 import { processDocumentJob } from '../src/services/document-processing.service.js';
 import { searchAccessibleDocumentChunks } from '../src/services/document-retrieval.service.js';
@@ -100,6 +106,20 @@ async function cancelPendingJobs(documentIds) {
 before(async () => {
   app.set('trust proxy', 1);
   await seedDemoAccounts();
+  const staleFixtures = await prisma.document.findMany({
+    where: { description: 'Temporary integration fixture.' },
+    select: { id: true, versions: { select: { storageKey: true } } },
+  });
+  for (const fixture of staleFixtures) {
+    for (const version of fixture.versions) {
+      if (version.storageKey) await documentStorage.remove(version.storageKey);
+    }
+  }
+  if (staleFixtures.length) {
+    await prisma.document.deleteMany({
+      where: { id: { in: staleFixtures.map(({ id }) => id) } },
+    });
+  }
   const packages = await prisma.package.findMany({
     where: { code: { in: ['PKG-01', 'PKG-02', 'PKG-03'] } },
     select: { id: true, code: true },
@@ -502,4 +522,290 @@ test('document upload rate limiting is enforced per client IP', async () => {
     clientIp: '203.0.113.42',
   });
   assert.equal(limited.response.status, 429);
+});
+
+test('document preview enforces auth, RBAC, invalid IDs, and serves latest active PDF version', async () => {
+  const v1Bytes = Buffer.from('%PDF-1.7\n% Initial V1 PKG-02 content\n%%EOF', 'utf8');
+  const v2Bytes = Buffer.from('%PDF-1.7\n% Latest V2 PKG-02 active content\n%%EOF', 'utf8');
+
+  const created = await request('/api/documents/upload', {
+    method: 'POST',
+    cookie: adminCookie,
+    form: makeForm({
+      file: v1Bytes,
+      metadataValue: metadata({
+        title: 'Temporary PDF preview authorization test',
+        packageCodes: ['PKG-02'],
+      }),
+    }),
+    clientIp: `198.51.100.${(uploadSequence++ % 254) + 1}`,
+  });
+  assert.equal(created.response.status, 202);
+  const documentId = created.data.document.id;
+  createdDocumentIds.add(documentId);
+  const v1 = await prisma.documentVersion.findFirst({ where: { documentId } });
+  await cancelPendingJobs([documentId]);
+
+  const notReadyPreview = await request(`/api/documents/${documentId}/pages/1`, { cookie: adminCookie });
+  assert.equal(notReadyPreview.response.status, 404);
+  const notReadyDownload = await request(`/api/documents/${documentId}/download`, { cookie: adminCookie });
+  assert.equal(notReadyDownload.response.status, 409);
+
+  await prisma.documentVersion.update({
+    where: { id: v1.id },
+    data: { status: 'READY', pageCount: 3, completedAt: new Date() },
+  });
+  await prisma.document.update({
+    where: { id: documentId },
+    data: { status: 'READY', activeVersionId: v1.id },
+  });
+
+  const adminPreview = await request(`/api/documents/${documentId}/pages/1`, { cookie: adminCookie });
+  assert.equal(adminPreview.response.status, 200);
+  assert.match(adminPreview.response.headers.get('content-type'), /application\/pdf/);
+  assert.equal(adminPreview.data, v1Bytes.toString('utf8'));
+
+  const headOfficePreview = await request(`/api/documents/${documentId}/pages/1`, { cookie: headOfficeCookie });
+  assert.equal(headOfficePreview.response.status, 200);
+  assert.match(headOfficePreview.response.headers.get('content-type'), /application\/pdf/);
+  assert.equal(headOfficePreview.data, v1Bytes.toString('utf8'));
+
+  const engineerBlocked = await request(`/api/documents/${documentId}/pages/1`, { cookie: engineerCookie });
+  assert.equal(engineerBlocked.response.status, 404);
+
+  const unauthenticated = await request(`/api/documents/${documentId}/pages/1`);
+  assert.equal(unauthenticated.response.status, 401);
+
+  const invalidId = await request('/api/documents/not-a-valid-uuid/pages/1', { cookie: adminCookie });
+  assert.equal(invalidId.response.status, 400);
+
+  const missingDoc = await request('/api/documents/00000000-0000-4000-8000-000000000000/pages/1', {
+    cookie: adminCookie,
+  });
+  assert.equal(missingDoc.response.status, 404);
+
+  const replaced = await request(`/api/documents/${documentId}/replace`, {
+    method: 'POST',
+    cookie: adminCookie,
+    form: makeForm({ file: v2Bytes, includeMetadata: false }),
+    clientIp: `198.51.100.${(uploadSequence++ % 254) + 1}`,
+  });
+  assert.equal(replaced.response.status, 202);
+  const v2Id = replaced.data.document.latestVersion.id;
+  await cancelPendingJobs([documentId]);
+
+  // While V2 is not yet active, preview still serves active V1 safely.
+  const preActivationPreview = await request(`/api/documents/${documentId}/pages/1`, { cookie: headOfficeCookie });
+  assert.equal(preActivationPreview.response.status, 200);
+  assert.equal(preActivationPreview.data, v1Bytes.toString('utf8'));
+
+  // Activate V2 and verify both Head Office and Admin receive the latest active version bytes.
+  await prisma.documentVersion.update({
+    where: { id: v2Id },
+    data: { status: 'READY', pageCount: 4, completedAt: new Date() },
+  });
+  await prisma.document.update({
+    where: { id: documentId },
+    data: { status: 'READY', activeVersionId: v2Id },
+  });
+
+  const postActivationAdmin = await request(`/api/documents/${documentId}/pages/1`, { cookie: adminCookie });
+  assert.equal(postActivationAdmin.response.status, 200);
+  assert.match(postActivationAdmin.response.headers.get('content-type'), /application\/pdf/);
+  assert.equal(postActivationAdmin.data, v2Bytes.toString('utf8'));
+
+  const postActivationHeadOffice = await request(`/api/documents/${documentId}/pages/1`, { cookie: headOfficeCookie });
+  assert.equal(postActivationHeadOffice.response.status, 200);
+  assert.equal(postActivationHeadOffice.data, v2Bytes.toString('utf8'));
+
+  const postActivationDownload = await request(`/api/documents/${documentId}/download`, { cookie: headOfficeCookie });
+  assert.equal(postActivationDownload.response.status, 200);
+  assert.match(postActivationDownload.response.headers.get('content-type'), /application\/pdf/);
+  assert.equal(postActivationDownload.data, v2Bytes.toString('utf8'));
+});
+
+test('admin-triggered indexing enforces RBAC, protects READY documents, prevents duplicates, and runs bounded in-process', async () => {
+  const created = await upload(adminCookie, metadata({ title: 'Temporary admin process trigger test' }));
+  assert.equal(created.response.status, 202);
+  const documentId = created.data.document.id;
+
+  // Non-admin roles and unauthenticated callers cannot trigger indexing
+  const unauth = await request(`/api/documents/${documentId}/process`, { method: 'POST' });
+  assert.equal(unauth.response.status, 401);
+  const eng = await request(`/api/documents/${documentId}/process`, { method: 'POST', cookie: engineerCookie });
+  assert.equal(eng.response.status, 403);
+  const ho = await request(`/api/documents/${documentId}/process`, { method: 'POST', cookie: headOfficeCookie });
+  assert.equal(ho.response.status, 403);
+
+  // Controllable runner using real PostgreSQL job claiming + isolated processing dependencies
+  let releaseFirstJob;
+  const firstJobGate = new Promise((resolve) => { releaseFirstJob = resolve; });
+  let processCallCount = 0;
+  let shouldFail = true;
+  const deletedVersions = [];
+  const indexedPayloads = [];
+
+  const runner = new DocumentIndexingRunner({
+    maxConcurrency: 1,
+    processJob: async (jobId, { onStage }) => {
+      processCallCount += 1;
+      onStage?.('extracting-pdf');
+      if (processCallCount === 1) {
+        await firstJobGate;
+      }
+      if (shouldFail) {
+        throw new Error('Simulated PDF/OCR failure on first run');
+      }
+      await processDocumentJob(jobId, {
+        storage: { read: async () => pdfBytes },
+        extract: async () => [{
+          pageNumber: 1,
+          text: '8.1 Admin Triggered Verification Clause\nIndexed safely without external worker.',
+          isOcr: false,
+        }],
+        embed: async () => Array.from({ length: config.geminiEmbeddingDimensions }, () => 0.25),
+        vectorStore: {
+          ensureCollection: async () => {},
+          deleteVersion: async (versionId) => deletedVersions.push(versionId),
+          upsert: async (points) => indexedPayloads.push(...points),
+        },
+        onStage,
+      });
+    },
+  });
+
+  const started = await runner.startProcessingDocument(documentId);
+  assert.equal(started.queuedForSlot, false);
+  assert.equal(started.job.status, 'PROCESSING');
+  assert.ok(runner.getProgress(documentId));
+
+  // Duplicate clicks (in-runner and direct DB claim + HTTP conflict when DB lock is PROCESSING) reject with 409
+  await assert.rejects(() => runner.startProcessingDocument(documentId), { status: 409 });
+  const duplicateClaim = await claimDocumentJobByDocumentId(documentId);
+  assert.equal(duplicateClaim.outcome, 'already-processing');
+  const httpWhileProcessing = await request(`/api/documents/${documentId}/process`, {
+    method: 'POST',
+    cookie: adminCookie,
+  });
+  assert.equal(httpWhileProcessing.response.status, 409);
+
+  // Release failed first run -> records FAILED + error reason immediately without retry daemon
+  releaseFirstJob();
+  await runner.waitForIdle();
+  assert.equal(processCallCount, 1);
+
+  const afterFailure = await prisma.document.findUnique({
+    where: { id: documentId },
+    include: { versions: true, jobs: true },
+  });
+  assert.equal(afterFailure.status, 'FAILED');
+  assert.equal(afterFailure.versions[0].status, 'FAILED');
+  assert.match(afterFailure.versions[0].errorMessage, /Simulated PDF\/OCR failure/);
+  assert.equal(afterFailure.jobs[0].status, 'FAILED');
+
+  // Admin can retry FAILED job directly via startProcessingDocument -> transitions to READY
+  shouldFail = false;
+  const retriedStart = await runner.startProcessingDocument(documentId);
+  assert.equal(retriedStart.job.status, 'PROCESSING');
+  await runner.waitForIdle();
+  assert.equal(processCallCount, 2);
+
+  const afterReady = await prisma.document.findUnique({
+    where: { id: documentId },
+    include: { activeVersion: true, jobs: true },
+  });
+  assert.equal(afterReady.status, 'READY');
+  assert.equal(afterReady.activeVersionId, afterReady.versions?.[0]?.id ?? afterReady.activeVersionId);
+  assert.equal(afterReady.activeVersion.status, 'READY');
+  assert.equal(afterReady.jobs[0].status, 'COMPLETED');
+  assert.equal(indexedPayloads.length, 1);
+
+  // Existing READY documents remain untouched when Process is requested
+  const readyHttp = await request(`/api/documents/${documentId}/process`, {
+    method: 'POST',
+    cookie: adminCookie,
+  });
+  assert.equal(readyHttp.response.status, 409);
+  const directReadyClaim = await claimDocumentJobByDocumentId(documentId);
+  assert.equal(directReadyClaim.outcome, 'already-ready');
+
+  // Replacement while keeping active version live until Process succeeds
+  const replaced = await request(`/api/documents/${documentId}/replace`, {
+    method: 'POST',
+    cookie: adminCookie,
+    form: makeForm({ includeMetadata: false }),
+    clientIp: `198.51.100.${(uploadSequence++ % 254) + 1}`,
+  });
+  assert.equal(replaced.response.status, 202);
+  const v1Id = afterReady.activeVersionId;
+  const v2Id = replaced.data.document.latestVersion.id;
+  assert.equal((await prisma.document.findUnique({ where: { id: documentId } })).activeVersionId, v1Id);
+
+  const repStart = await runner.startProcessingDocument(documentId);
+  assert.equal(repStart.job.status, 'PROCESSING');
+  await runner.waitForIdle();
+
+  const afterReplace = await prisma.document.findUnique({ where: { id: documentId } });
+  assert.equal(afterReplace.activeVersionId, v2Id);
+  assert.ok(deletedVersions.includes(v1Id));
+});
+
+test('startup recovery resets interrupted PROCESSING jobs without marking them READY and runner bounds concurrency', async () => {
+  const docA = (await upload(adminCookie, metadata({ title: 'Temporary recovery & concurrency A' }))).data.document.id;
+  const docB = (await upload(adminCookie, metadata({ title: 'Temporary recovery & concurrency B' }))).data.document.id;
+
+  // Simulate an interrupted PROCESSING job left behind when the backend restarted
+  const claimedA = await claimDocumentJobByDocumentId(docA);
+  assert.equal(claimedA.outcome, 'claimed');
+  const recovered = await recoverStaleDocumentJobs(prisma, { maxAgeMs: 0 });
+  assert.ok(recovered >= 1);
+
+  const recoveredDocA = await prisma.document.findUnique({
+    where: { id: docA },
+    include: { versions: true, jobs: true },
+  });
+  assert.equal(recoveredDocA.status, 'QUEUED');
+  assert.equal(recoveredDocA.versions[0].status, 'QUEUED');
+  assert.equal(recoveredDocA.jobs[0].status, 'QUEUED');
+
+  // Verify bounded concurrency (maxConcurrency: 1) queues second doc until first finishes
+  let maxObservedActive = 0;
+  let currentlyRunning = 0;
+  let releaseDocA;
+  const gateDocA = new Promise((resolve) => { releaseDocA = resolve; });
+
+  const boundedRunner = new DocumentIndexingRunner({
+    maxConcurrency: 1,
+    processJob: async (jobId) => {
+      currentlyRunning += 1;
+      maxObservedActive = Math.max(maxObservedActive, currentlyRunning);
+      const job = await prisma.documentJob.findUnique({ where: { id: jobId }, select: { documentId: true } });
+      if (job.documentId === docA) {
+        await gateDocA;
+      }
+      await processDocumentJob(jobId, {
+        storage: { read: async () => pdfBytes },
+        extract: async () => [{ pageNumber: 1, text: 'Concurrency check clause.', isOcr: false }],
+        embed: async () => Array.from({ length: config.geminiEmbeddingDimensions }, () => 0.125),
+        vectorStore: { ensureCollection: async () => {}, deleteVersion: async () => {}, upsert: async () => {} },
+      });
+      currentlyRunning -= 1;
+    },
+  });
+
+  const first = await boundedRunner.startProcessingDocument(docA);
+  const second = await boundedRunner.startProcessingDocument(docB);
+  assert.equal(first.queuedForSlot, false);
+  assert.equal(second.queuedForSlot, true);
+
+  releaseDocA();
+  await boundedRunner.waitForIdle();
+  assert.equal(maxObservedActive, 1);
+
+  const [finalA, finalB] = await Promise.all([
+    prisma.document.findUnique({ where: { id: docA } }),
+    prisma.document.findUnique({ where: { id: docB } }),
+  ]);
+  assert.equal(finalA.status, 'READY');
+  assert.equal(finalB.status, 'READY');
 });

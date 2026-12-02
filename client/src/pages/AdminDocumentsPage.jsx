@@ -1,8 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
-import { apiRequest } from '../lib/api.js';
+import { API_BASE_URL, apiRequest } from '../lib/api.js';
 import { useApiResource } from '../hooks/useApiResource.js';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
 const documentTypes = [
   'CONTRACT',
   'TECHNICAL_SPECIFICATION',
@@ -11,6 +9,14 @@ const documentTypes = [
   'MOM',
   'OTHER',
 ];
+
+const stageLabels = {
+  starting: 'Starting indexing…',
+  'waiting-for-slot': 'Queued for available indexing slot…',
+  'extracting-pdf': 'Extracting PDF text & OCR…',
+  'embedding-indexing': 'Generating embeddings & indexing…',
+  activating: 'Activating indexed version…',
+};
 
 const blankForm = {
   title: '',
@@ -233,6 +239,7 @@ export default function AdminDocumentsPage() {
   const [uploadError, setUploadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [startingDocumentIds, setStartingDocumentIds] = useState(() => new Set());
   const [editingDocument, setEditingDocument] = useState(null);
   const [editForm, setEditForm] = useState(blankForm);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -275,7 +282,7 @@ export default function AdminDocumentsPage() {
       await apiRequest('/documents/upload', { method: 'POST', body: upload });
       setForm(blankForm);
       formElement.reset();
-      setNotice('PDF uploaded. Background processing has been queued.');
+      setNotice('PDF uploaded with QUEUED status. Click "Process / Start Indexing" to extract and index it.');
       setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setUploadError(requestError.message);
@@ -284,15 +291,32 @@ export default function AdminDocumentsPage() {
     }
   }
 
-  async function handleRetry(document) {
+  async function handleProcess(document) {
+    if (startingDocumentIds.has(document.id)) return;
     setActionError('');
     setNotice('');
+    setStartingDocumentIds((previous) => {
+      const next = new Set(previous);
+      next.add(document.id);
+      return next;
+    });
+
     try {
-      await apiRequest(`/documents/${document.id}/retry`, { method: 'POST' });
-      setNotice(`Retry queued for “${document.title}”.`);
+      const result = await apiRequest(`/documents/${document.id}/process`, { method: 'POST' });
+      setNotice(
+        result?.queuedForSlot
+          ? `“${document.title}” is waiting for the next available indexing slot.`
+          : `Indexing started for “${document.title}”.`,
+      );
       setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setActionError(requestError.message);
+    } finally {
+      setStartingDocumentIds((previous) => {
+        const next = new Set(previous);
+        next.delete(document.id);
+        return next;
+      });
     }
   }
 
@@ -307,7 +331,9 @@ export default function AdminDocumentsPage() {
         method: 'POST',
         body: replacement,
       });
-      setNotice(`Replacement queued for “${document.title}”. The active version stays available until indexing succeeds.`);
+      setNotice(
+        `Replacement uploaded for “${document.title}”. Click "Process / Start Indexing" to index it; the active version remains live until indexing succeeds.`,
+      );
       setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setActionError(requestError.message);
@@ -454,7 +480,22 @@ export default function AdminDocumentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {documents.map((document) => (
+                {documents.map((document) => {
+                  const latestStatus = document.latestVersion?.status ?? document.status;
+                  const hasInactivePendingVersion = Boolean(
+                    document.status === 'READY'
+                    && document.latestVersion
+                    && document.latestVersion.id !== document.activeVersion?.id
+                    && ['QUEUED', 'PROCESSING', 'FAILED'].includes(document.latestVersion.status),
+                  );
+                  const isProcessingNow = latestStatus === 'PROCESSING' || startingDocumentIds.has(document.id);
+                  const canStartProcess = ['QUEUED', 'FAILED'].includes(latestStatus)
+                    && document.latestVersion?.id !== document.activeVersion?.id;
+                  const stageText = document.processingStage
+                    ? (stageLabels[document.processingStage] ?? 'Indexing in progress…')
+                    : (isProcessingNow ? 'Indexing in progress…' : null);
+
+                  return (
                   <Fragment key={document.id}>
                     <tr>
                       <td>
@@ -478,9 +519,22 @@ export default function AdminDocumentsPage() {
                       <td>{packageNames(document)}</td>
                       <td>{document.effectiveDate ? dateInputValue(document.effectiveDate) : '—'}</td>
                       <td>
-                        <span className={`status-tag status-${document.status.toLowerCase()}`}>
-                          {document.status}
-                        </span>
+                        <div className="document-status-stack">
+                          <span className={`status-tag status-${document.status.toLowerCase()}`}>
+                            {document.status}
+                          </span>
+                          {hasInactivePendingVersion && (
+                            <span className={`status-tag status-${latestStatus.toLowerCase()}`}>
+                              v{document.latestVersion.version}: {latestStatus}
+                            </span>
+                          )}
+                          {stageText && (
+                            <span className="document-progress-note" role="status">
+                              <span className="loading-mark loading-mark-inline" aria-hidden="true" />
+                              {stageText}
+                            </span>
+                          )}
+                        </div>
                         {document.latestVersion?.errorMessage && (
                           <small className="document-error-detail">{document.latestVersion.errorMessage}</small>
                         )}
@@ -488,6 +542,16 @@ export default function AdminDocumentsPage() {
                       <td>{document.activeVersion ? `v${document.activeVersion.version}` : '—'}</td>
                       <td>
                         <div className="document-actions">
+                          {(canStartProcess || isProcessingNow) && (
+                            <button
+                              className="button button-primary"
+                              type="button"
+                              disabled={isProcessingNow}
+                              onClick={() => handleProcess(document)}
+                            >
+                              {isProcessingNow ? 'Processing…' : 'Process / Start Indexing'}
+                            </button>
+                          )}
                           <button className="button button-quiet" type="button" onClick={() => showDetails(document)}>
                             Details
                           </button>
@@ -509,15 +573,6 @@ export default function AdminDocumentsPage() {
                               event.target.value = '';
                             }}
                           />
-                          {document.latestVersion?.status === 'FAILED' && (
-                            <button
-                              className="button button-quiet"
-                              type="button"
-                              onClick={() => handleRetry(document)}
-                            >
-                              Retry
-                            </button>
-                          )}
                           {document.activeVersion && (
                             <a
                               className="button button-quiet"
@@ -562,7 +617,8 @@ export default function AdminDocumentsPage() {
                       </tr>
                     )}
                   </Fragment>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

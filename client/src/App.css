@@ -1319,6 +1319,29 @@ tbody tr:last-child td {
   color: #934b4b;
 }
 
+.document-status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.document-progress-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6f541f;
+  font-size: 12.5px;
+  font-weight: 560;
+  white-space: normal;
+}
+
+.loading-mark-inline {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
 .document-actions {
   display: flex;
   flex-wrap: wrap;

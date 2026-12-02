@@ -8,6 +8,7 @@ import {
   getDocumentStatus,
   getDocumentVersions,
   listDocuments,
+  processDocument,
   replaceDocument,
   retryDocument,
   updateDocument,
@@ -58,6 +59,13 @@ documentRouter.get(
   authenticate,
   validate(citationParamsSchema, 'params'),
   getDocumentCitation,
+);
+documentRouter.post(
+  '/:documentId/process',
+  authenticate,
+  requireRoles('ADMIN'),
+  validate(uuidParamsSchema, 'params'),
+  processDocument,
 );
 documentRouter.post(
   '/:documentId/retry',

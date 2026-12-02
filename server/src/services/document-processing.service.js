@@ -81,7 +81,7 @@ async function activateVersion(
     }
 
     return { previousActiveVersionId };
-  });
+  }, { maxWait: 10_000, timeout: 25_000 });
 }
 
 export async function processDocumentJob(jobId, {
@@ -91,6 +91,7 @@ export async function processDocumentJob(jobId, {
   embed = createEmbedding,
   vectorStore = qdrantService,
   now = () => new Date(),
+  onStage,
 } = {}) {
   const job = await database.documentJob.findUnique({
     where: { id: jobId },
@@ -115,6 +116,7 @@ export async function processDocumentJob(jobId, {
   let activated = false;
 
   try {
+    onStage?.('extracting-pdf');
     const pdf = await storage.read(documentVersion.storageKey);
     const pages = await extract(pdf, documentVersion.fileName);
     const chunks = createDocumentChunks(pages);
@@ -125,6 +127,7 @@ export async function processDocumentJob(jobId, {
         ...document.documentPackages.map(({ packageId }) => packageId),
       ].filter(Boolean))];
 
+    onStage?.('embedding-indexing');
     await vectorStore.ensureCollection();
     collectionReady = true;
     await vectorStore.deleteVersion(documentVersion.id);
@@ -188,6 +191,7 @@ export async function processDocumentJob(jobId, {
     }
     if (points.length) await vectorStore.upsert(points);
 
+    onStage?.('activating');
     const activatedAt = now();
     const ocrPages = pages
       .filter((page) => page.isOcr)

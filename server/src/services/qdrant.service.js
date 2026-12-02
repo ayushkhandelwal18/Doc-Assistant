@@ -4,14 +4,23 @@ import { providerErrorCode, withProviderDiagnostics } from '../utils/chat-diagno
 export class QdrantService {
   constructor({
     baseUrl = config.qdrantUrl,
+    apiKey = config.qdrantApiKey,
     collection = config.qdrantCollection,
     dimensions = config.geminiEmbeddingDimensions,
     fetchImpl = fetch,
   } = {}) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.apiKey = apiKey ?? '';
     this.collection = collection;
     this.dimensions = dimensions;
     this.fetchImpl = fetchImpl;
+  }
+
+  authHeaders(extraHeaders = {}) {
+    return {
+      ...(this.apiKey ? { 'api-key': this.apiKey } : {}),
+      ...extraHeaders,
+    };
   }
 
   async request(path, options = {}) {
@@ -19,10 +28,10 @@ export class QdrantService {
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
         ...options,
-        headers: {
+        headers: this.authHeaders({
           ...(options.body ? { 'Content-Type': 'application/json' } : {}),
           ...options.headers,
-        },
+        }),
         signal: options.signal ?? AbortSignal.timeout(30_000),
       });
     } catch (error) {
@@ -58,11 +67,31 @@ export class QdrantService {
     }
   }
 
+  async ensurePayloadIndexes() {
+    const basePath = `/collections/${encodeURIComponent(this.collection)}/index?wait=true`;
+    for (const fieldName of ['documentVersionId', 'documentId']) {
+      try {
+        await this.request(basePath, {
+          method: 'PUT',
+          body: JSON.stringify({
+            field_name: fieldName,
+            field_schema: 'keyword',
+          }),
+        });
+      } catch (error) {
+        if (!error.message.includes('HTTP 409')) {
+          throw error;
+        }
+      }
+    }
+  }
+
   async ensureCollection() {
     const path = `/collections/${encodeURIComponent(this.collection)}`;
     let response;
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        headers: this.authHeaders(),
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
@@ -82,6 +111,7 @@ export class QdrantService {
       }
 
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        headers: this.authHeaders(),
         signal: AbortSignal.timeout(10_000),
       });
     }
@@ -100,6 +130,8 @@ export class QdrantService {
         `Qdrant collection vector size (${size ?? 'unknown'}) does not match configured Gemini dimensions (${this.dimensions}).`,
       );
     }
+
+    await this.ensurePayloadIndexes();
   }
 
   async upsert(points) {

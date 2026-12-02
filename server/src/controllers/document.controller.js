@@ -3,6 +3,7 @@ import path from 'node:path';
 import { DocumentStatus, UserRole } from '@prisma/client';
 import { config } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
+import { documentIndexingRunner } from '../services/document-indexing-runner.service.js';
 import { documentStorage } from '../services/document-storage.service.js';
 import { qdrantService } from '../services/qdrant.service.js';
 import { documentAccessWhere, isDummyOrTestDocument } from '../utils/document-access.js';
@@ -85,6 +86,9 @@ function formatDocument(document, user) {
     package: document.isGlobal ? null : document.package ?? [...packages.values()][0] ?? null,
     packages: document.isGlobal ? [] : [...packages.values()],
     amendsDocumentId: user.role === UserRole.ENGINEER ? null : document.amendsDocumentId,
+    processingStage: user.role === UserRole.ADMIN
+      ? (documentIndexingRunner.getProgress(document.id)?.stage ?? null)
+      : null,
     activeVersion: formatVersion(document.activeVersion),
     latestVersion: formatVersion(document.versions?.[0]),
     versions: undefined,
@@ -238,7 +242,7 @@ async function saveNewVersion({
       },
     });
     return versionId;
-  }, { isolationLevel: 'Serializable' });
+  }, { isolationLevel: 'Serializable', maxWait: 10_000, timeout: 25_000 });
 }
 
 export async function listDocuments(request, response) {
@@ -315,6 +319,9 @@ export async function getDocumentStatus(request, response) {
   response.status(200).json({
     status: document.status,
     activeVersionId: document.activeVersionId,
+    processingStage: request.user.role === UserRole.ADMIN
+      ? (documentIndexingRunner.getProgress(document.id)?.stage ?? null)
+      : null,
     latestVersion: formatVersion(document.versions[0]),
   });
 }
@@ -342,6 +349,17 @@ export async function getDocumentVersions(request, response) {
   });
 }
 
+function buildContentDisposition(disposition, fileName) {
+  const raw = typeof fileName === 'string' && fileName.trim() ? fileName.trim() : 'document.pdf';
+  const asciiFallback = raw
+    .replace(/[^\x20-\x7E]/g, '_')
+    .replace(/["\\;\r\n]/g, '_');
+  const ensuredPdf = asciiFallback.toLowerCase().endsWith('.pdf')
+    ? asciiFallback
+    : `${asciiFallback}.pdf`;
+  return `${disposition}; filename="${ensuredPdf}"; filename*=UTF-8''${encodeURIComponent(raw)}`;
+}
+
 async function readStoredPdf(storageKey) {
   try {
     return await documentStorage.read(storageKey);
@@ -358,7 +376,7 @@ export async function downloadDocument(request, response) {
     where: { id: request.params.documentId, ...documentAccessWhere(request.user) },
     select: {
       id: true,
-      activeVersion: { select: { storageKey: true, sizeBytes: true } },
+      activeVersion: { select: { storageKey: true, sizeBytes: true, fileName: true } },
     },
   });
   if (!document) throw new HttpError(404, 'Document not found.');
@@ -372,7 +390,7 @@ export async function downloadDocument(request, response) {
     .set({
       'Content-Type': 'application/pdf',
       'Content-Length': String(pdf.length),
-      'Content-Disposition': 'attachment; filename="document.pdf"',
+      'Content-Disposition': buildContentDisposition('attachment', document.activeVersion.fileName),
       'X-Content-Type-Options': 'nosniff',
     })
     .send(pdf);
@@ -389,7 +407,7 @@ export async function viewDocumentPage(request, response) {
     },
     select: {
       id: true,
-      activeVersion: { select: { storageKey: true, pageCount: true } },
+      activeVersion: { select: { storageKey: true, pageCount: true, fileName: true } },
     },
   });
   if (!document?.activeVersion?.storageKey) throw new HttpError(404, 'Document not found.');
@@ -404,7 +422,7 @@ export async function viewDocumentPage(request, response) {
     .set({
       'Content-Type': 'application/pdf',
       'Content-Length': String(pdf.length),
-      'Content-Disposition': 'inline; filename="document.pdf"',
+      'Content-Disposition': buildContentDisposition('inline', document.activeVersion.fileName),
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': `frame-ancestors ${config.corsOrigins.join(' ')}`,
@@ -471,7 +489,10 @@ export async function uploadDocument(request, response) {
   await validateAmendedDocument(metadata);
 
   const documentId = randomUUID();
-  const storageKey = await documentStorage.save(request.file.buffer);
+  const storageKey = await documentStorage.save(request.file.buffer, {
+    documentId,
+    fileName: request.file.originalname,
+  });
 
   try {
     await prisma.$transaction(async (transaction) => {
@@ -506,7 +527,7 @@ export async function uploadDocument(request, response) {
         storageKey,
         database: transaction,
       });
-    });
+    }, { maxWait: 10_000, timeout: 25_000 });
   } catch (error) {
     try {
       await documentStorage.remove(storageKey);
@@ -685,7 +706,7 @@ export async function updateDocument(request, response) {
         },
       });
       return saved;
-    });
+    }, { maxWait: 10_000, timeout: 25_000 });
   } catch (error) {
     if (metadataChanged) {
       try {
@@ -718,7 +739,10 @@ export async function replaceDocument(request, response) {
   });
   if (!document) throw new HttpError(404, 'Document not found.');
 
-  const storageKey = await documentStorage.save(request.file.buffer);
+  const storageKey = await documentStorage.save(request.file.buffer, {
+    documentId: document.id,
+    fileName: request.file.originalname,
+  });
   try {
     await saveNewVersion({
       documentId: document.id,
@@ -806,12 +830,27 @@ export async function retryDocument(request, response) {
           : 'QUEUED',
       },
     });
-  });
+  }, { maxWait: 10_000, timeout: 25_000 });
 
   response.status(202).json({
     documentId: document.id,
     documentVersionId: failedVersion.id,
     status: 'QUEUED',
+  });
+}
+
+export async function processDocument(request, response) {
+  const result = await documentIndexingRunner.startProcessingDocument(request.params.documentId);
+  const document = await prisma.document.findUnique({
+    where: { id: request.params.documentId },
+    select: documentSelect,
+  });
+  if (!document) throw new HttpError(404, 'Document not found.');
+
+  response.status(202).json({
+    document: formatDocument(document, request.user),
+    job: result.job,
+    queuedForSlot: result.queuedForSlot,
   });
 }
 
@@ -837,7 +876,7 @@ export async function deleteDocument(request, response) {
       },
       data: { status: 'CANCELLED', lockedAt: null, finishedAt: new Date() },
     });
-  });
+  }, { maxWait: 10_000, timeout: 25_000 });
 
   try {
     const chunkCount = await prisma.documentChunk.count({

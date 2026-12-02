@@ -23,36 +23,46 @@ export async function* streamGeminiText({
   }
 
   let response;
-  try {
-    response = await fetchImpl(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
+  const maxPreStreamAttempts = 3;
+  for (let attempt = 1; attempt <= maxPreStreamAttempts; attempt += 1) {
+    try {
+      response = await fetchImpl(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: { temperature: 0.1 },
+          }),
+          signal: signal ?? AbortSignal.timeout(120_000),
         },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig: { temperature: 0.1 },
-        }),
-        signal: signal ?? AbortSignal.timeout(120_000),
-      },
-    );
-  } catch (error) {
-    if (signal?.aborted) {
+      );
+    } catch (error) {
+      if (signal?.aborted) {
+        throw withProviderDiagnostics(
+          new HttpError(499, 'The chat request was cancelled.'),
+          'gemini',
+          { code: 'REQUEST_ABORTED' },
+        );
+      }
       throw withProviderDiagnostics(
-        new HttpError(499, 'The chat request was cancelled.'),
+        new HttpError(503, 'Gemini could not be reached.'),
         'gemini',
-        { code: 'REQUEST_ABORTED' },
+        { code: error?.cause?.code ?? error?.code ?? 'NETWORK_ERROR' },
       );
     }
-    throw withProviderDiagnostics(
-      new HttpError(503, 'Gemini could not be reached.'),
-      'gemini',
-      { code: error?.cause?.code ?? error?.code ?? 'NETWORK_ERROR' },
-    );
+
+    if ((response.status === 429 || response.status === 503) && attempt < maxPreStreamAttempts && !signal?.aborted) {
+      await response.body?.cancel?.().catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 1200 * attempt));
+      continue;
+    }
+    break;
   }
 
   if (!response.ok) {

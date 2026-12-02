@@ -31,15 +31,18 @@ export async function seedDemoAccounts(database = prisma) {
   );
 
   await database.$transaction(async (transaction) => {
+    const seededPackages = new Map();
     for (const packageRecord of demoPackages) {
-      await transaction.package.upsert({
+      const savedPackage = await transaction.package.upsert({
         where: { code: packageRecord.code },
         create: packageRecord,
         update: {
           name: packageRecord.name,
           description: packageRecord.description,
         },
+        select: { id: true, code: true },
       });
+      seededPackages.set(savedPackage.code, savedPackage.id);
     }
 
     const seededUsers = new Map();
@@ -69,26 +72,26 @@ export async function seedDemoAccounts(database = prisma) {
     }
 
     for (const user of usersWithHashes.filter((entry) => entry.packageCode)) {
-      const packageRecord = await transaction.package.findUniqueOrThrow({
-        where: { code: user.packageCode },
-        select: { id: true },
-      });
+      const packageId = seededPackages.get(user.packageCode);
+      if (!packageId) {
+        throw new Error(`Missing package ${user.packageCode}`);
+      }
 
       await transaction.userPackage.upsert({
         where: {
           userId_packageId: {
             userId: seededUsers.get(user.email),
-            packageId: packageRecord.id,
+            packageId,
           },
         },
         create: {
           userId: seededUsers.get(user.email),
-          packageId: packageRecord.id,
+          packageId,
         },
         update: {},
       });
     }
-  });
+  }, { maxWait: 10_000, timeout: 25_000 });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

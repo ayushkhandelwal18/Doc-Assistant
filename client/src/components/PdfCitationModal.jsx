@@ -37,6 +37,7 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
   const firstHighlightRef = useRef(null);
   const renderTaskRef = useRef(null);
   const textLayerTaskRef = useRef(null);
+  const renderGenerationRef = useRef(0);
 
   const citationContent = citation?.content ?? '';
   const citationHint = citation?.searchHint ?? '';
@@ -155,24 +156,38 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
       return;
     }
 
+    const generation = ++renderGenerationRef.current;
+
     if (renderTaskRef.current) {
+      const priorTask = renderTaskRef.current;
+      renderTaskRef.current = null;
       try {
-        renderTaskRef.current.cancel();
+        priorTask.cancel();
+        await priorTask.promise;
       } catch {
-        // ignore cancellation
+        // ignore cancellation of superseded render task
       }
     }
     if (textLayerTaskRef.current) {
+      const priorTextLayer = textLayerTaskRef.current;
+      textLayerTaskRef.current = null;
       try {
-        textLayerTaskRef.current.cancel();
+        priorTextLayer.cancel();
       } catch {
         // ignore cancellation
       }
     }
 
+    if (renderGenerationRef.current !== generation || !canvasRef.current || !stageRef.current) {
+      return;
+    }
+
     setRenderingPage(true);
     try {
       const page = await pdfDoc.getPage(pageNumber);
+      if (renderGenerationRef.current !== generation || !canvasRef.current || !stageRef.current) {
+        return;
+      }
       const baseViewport = page.getViewport({ scale: 1 });
       const availableWidth = Math.max(320, (stageRef.current?.clientWidth ?? 800) - 48);
       const computedScale = zoomMode === 'fit'
@@ -201,8 +216,17 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
       });
       renderTaskRef.current = renderTask;
       await renderTask.promise;
+      if (renderTaskRef.current === renderTask) {
+        renderTaskRef.current = null;
+      }
+      if (renderGenerationRef.current !== generation) {
+        return;
+      }
 
       const textContent = await page.getTextContent();
+      if (renderGenerationRef.current !== generation) {
+        return;
+      }
       if (textLayerRef.current) {
         textLayerRef.current.innerHTML = '';
         textLayerRef.current.style.width = `${Math.floor(viewport.width)}px`;
@@ -216,6 +240,12 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
         });
         textLayerTaskRef.current = textLayer;
         await textLayer.render();
+        if (textLayerTaskRef.current === textLayer) {
+          textLayerTaskRef.current = null;
+        }
+      }
+      if (renderGenerationRef.current !== generation) {
+        return;
       }
 
       const hasEmbeddedText = textContent.items.some((item) => item?.str && item.str.trim());
@@ -249,12 +279,19 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
 
       setHighlightBoxes(boxes);
       setHighlightCount(boxes.length);
+      setLoadError('');
     } catch (error) {
-      if (error?.name !== 'RenderingCancelledException') {
+      if (
+        renderGenerationRef.current === generation
+        && error?.name !== 'RenderingCancelledException'
+        && error?.name !== 'AbortException'
+      ) {
         setLoadError('Unable to render this PDF page.');
       }
     } finally {
-      setRenderingPage(false);
+      if (renderGenerationRef.current === generation) {
+        setRenderingPage(false);
+      }
     }
   }, [pdfDoc, pageNumber, zoomMode, manualScale, citationContent, citationHint]);
 

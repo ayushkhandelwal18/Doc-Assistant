@@ -25,7 +25,7 @@ InfraDocs is a grounded Retrieval-Augmented Generation (RAG) workspace built for
 | Layer | Choice | Why Chosen |
 | --- | --- | --- |
 | Frontend | React 19 + Vite + `pdfjs-dist` (`6.5.438`) | Fast SPA with programmatic canvas + `TextLayer` access for exact citation page navigation and highlighting without native browser PDF chrome. |
-| Backend API & Worker | Node.js + Express 5 + Zod + Prisma (`@prisma/client` 6.x) | Clean separation between HTTP API, durable `DocumentJob` queue (`FOR UPDATE SKIP LOCKED`), strict input validation, and HttpOnly JWT auth. |
+| Backend API | Node.js + Express 5 + Zod + Prisma (`@prisma/client` 6.x) | Clean separation between HTTP API, durable `DocumentJob` queue (`FOR UPDATE SKIP LOCKED`), Admin-triggered in-process indexing runner (`POST /api/documents/:id/process`), strict input validation, and HttpOnly JWT auth. |
 | Relational Database | PostgreSQL 17 | Stores users, packages, document versions, jobs, `DocumentChunk` records, full-text `tsvector` GIN search, conversations, citations, and feedback. |
 | Vector Store | Qdrant (`infradocs_chunks_v1`) | Fast filtered cosine ANN search restricting `documentVersionId` inside authorized active READY sets prior to ranking. |
 | PDF & OCR Service | FastAPI + PyMuPDF (`fitz`) + Tesseract OCR | Isolates native C/Python PDF parsing, `find_tables()`, and 300 DPI OCR outside the Node event loop. |
@@ -51,7 +51,7 @@ Express API Server (:3000) ─────────────────�
   ├─ Citation Validator (server/src/services/chat.service.js)
   │    Verifies [[cite:UUID]], resolves exact printed page, strips ungrounded lines
   ▼
-PostgreSQL (:5432) & Qdrant (:6333) ◄── Background Worker (document-worker.js)
+PostgreSQL (:5432) & Qdrant (:6333) ◄── Admin-Triggered Indexing Runner (in-process)
                                            └─► Python PDF/OCR Service (:8001)
 ```
 
@@ -96,7 +96,7 @@ powershell -File .\start-infradocs.ps1
 
 *(or `node .\start-dev.mjs`)*
 
-This idempotently starts PostgreSQL, Qdrant, and `pdf-service` via Docker Compose, waits for health endpoints, runs `prisma:generate`, `db:deploy`, `db:seed`, runs `seed-sample-corpus.js` (skipping already-READY PDFs), and starts the **Backend API (`:3000`)**, **Background Worker**, and **Vite Frontend (`:5173`)** together. Add `-Build` / `--build` only on networks without Docker Hub proxy restrictions.
+This idempotently starts PostgreSQL, Qdrant, and `pdf-service` via Docker Compose, waits for health endpoints, runs `prisma:generate`, `db:deploy`, `db:seed`, runs `seed-sample-corpus.js` (skipping already-READY PDFs), and starts the **Backend API (`:3000`)** and **Vite Frontend (`:5173`)** together (Admin triggers indexing via **Process / Start Indexing** in the UI; no separate worker daemon is required). Add `-Build` / `--build` only on networks without Docker Hub proxy restrictions.
 
 ### Option B — Step-by-Step Startup
 
@@ -118,11 +118,12 @@ New-Item -ItemType Directory -Force -Path .\server\sample-pdfs | Out-Null
 docker run --rm -v "${PWD}\server\scripts:/scripts:ro" -v "${PWD}\server\sample-pdfs:/out" infradocs-pdf-service python /scripts/generate_sample_pdfs.py /out
 node .\server\scripts\seed-sample-corpus.js
 
-# 4. Run API, Worker, and Frontend in separate PowerShell windows
+# 4. Run API and Frontend in separate PowerShell windows (no separate worker required)
 npm --prefix server start
-npm --prefix server run worker
 npm --prefix client install
 npm --prefix client run dev
+# Optional legacy CLI polling worker (not required when using Admin "Process / Start Indexing"):
+# npm --prefix server run worker
 ```
 
 Open `http://localhost:5173` (API health check: `http://127.0.0.1:3000/api/health`).
