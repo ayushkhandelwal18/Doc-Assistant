@@ -1,34 +1,91 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "InfraDocs Deferred Evaluation Dataset Schema",
-  "description": "Schema for at least 25 human-authored evaluation cases covering retrieval top-5 page accuracy and cited-page accuracy.",
+  "title": "InfraDocs Evaluation Dataset Schema",
+  "description": "Schema for 25 source-verified evaluation cases covering retrieval top-5 accuracy, citation accuracy, Variant A exact clauses, tables, OCR pages, circular amendments, RBAC, and unanswerable refusals.",
   "type": "object",
-  "required": ["schemaVersion", "cases"],
+  "required": ["schemaVersion", "annotationStatus", "cases"],
   "properties": {
     "schemaVersion": { "type": "integer", "const": 1 },
-    "annotationStatus": { "type": "string" },
+    "annotationStatus": { "type": "string", "minLength": 1 },
     "cases": {
       "type": "array",
       "minItems": 25,
+      "maxItems": 25,
       "items": {
         "type": "object",
-        "required": ["id", "scenarioType", "question", "expectedDocumentTitle", "expectedPageNumber", "needsHumanAnnotation"],
+        "required": [
+          "id",
+          "scenarioType",
+          "categories",
+          "question",
+          "expectedAnswer",
+          "expectedDocumentTitle",
+          "expectedPageNumber",
+          "expectedEvidence",
+          "accessRole",
+          "packageContext",
+          "requiresMultipleDocuments",
+          "expectedBehavior",
+          "answerable",
+          "needsHumanAnnotation"
+        ],
         "properties": {
           "id": { "type": "string", "pattern": "^eval-[0-9]{3}$" },
-          "scenarioType": { "type": "string" },
+          "scenarioType": { "type": "string", "minLength": 1 },
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
           "question": { "type": "string", "minLength": 5 },
+          "expectedAnswer": { "type": "string", "minLength": 10 },
           "expectedDocumentId": { "type": ["string", "null"] },
+          "expectedDocumentNumber": { "type": ["string", "null"] },
           "expectedDocumentTitle": { "type": ["string", "null"] },
           "expectedPageNumber": { "type": ["integer", "null"], "minimum": 1 },
+          "expectedPageNumbers": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 1 }
+          },
+          "expectedSources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["documentTitle", "pageNumber"],
+              "properties": {
+                "documentTitle": { "type": "string" },
+                "documentNumber": { "type": "string" },
+                "pageNumber": { "type": "integer", "minimum": 1 },
+                "reference": { "type": ["string", "null"] }
+              }
+            }
+          },
           "expectedClause": { "type": ["string", "null"] },
-          "expectedEvidence": { "type": "array", "items": { "type": "string" } },
-          "expectedBehavior": { "type": "string" },
-          "answerable": { "type": ["boolean", "null"] },
+          "expectedEvidence": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "expectedBehavior": { "type": "string", "minLength": 1 },
+          "expectedAmendmentStatus": { "type": ["string", "null"] },
+          "answerable": { "type": "boolean" },
           "accessRole": { "type": "string", "enum": ["ADMIN", "ENGINEER", "HEAD_OFFICE"] },
           "packageCode": { "type": ["string", "null"] },
+          "packageContext": { "type": "string", "minLength": 1 },
+          "requiresMultipleDocuments": { "type": "boolean" },
           "forbiddenDocumentIds": { "type": "array", "items": { "type": "string" } },
-          "needsHumanAnnotation": { "type": "boolean" },
-          "annotationReason": { "type": "string" }
+          "forbiddenDocumentNumbers": { "type": "array", "items": { "type": "string" } },
+          "conversationHistory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["role", "content"],
+              "properties": {
+                "role": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+                "content": { "type": "string" }
+              }
+            }
+          },
+          "needsHumanAnnotation": { "type": "boolean", "const": false }
         }
       }
     }

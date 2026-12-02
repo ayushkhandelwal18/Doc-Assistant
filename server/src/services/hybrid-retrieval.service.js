@@ -212,7 +212,7 @@ function escapeRegExp(value) {
 function hasClauseBoundary(text, clauseNumber) {
   if (!text || !clauseNumber) return false;
   const pattern = new RegExp(
-    `(?:^|[\\s(\\[])(?:clause\\s+|section\\s+|sub-?clause\\s+)?${escapeRegExp(clauseNumber)}(?=[.):\\s,\\]]|$)`,
+    `(?:^|[\\s(\\[])(?:clause\\s+|section\\s+|sub-?clause\\s+)?${escapeRegExp(clauseNumber)}(?=\\.(?!\\d)|[):\\s,\\]]|$)`,
     'i',
   );
   return pattern.test(text);
@@ -240,9 +240,8 @@ async function findExactClauseRows(database, versionIds, clauseNumber, limit) {
     take: limit,
     select,
   });
-  if (primary.length > 0) return primary;
 
-  const fallback = await database.documentChunk.findMany({
+  const candidates = await database.documentChunk.findMany({
     where: {
       documentVersionId: { in: versionIds },
       OR: [
@@ -253,10 +252,22 @@ async function findExactClauseRows(database, versionIds, clauseNumber, limit) {
       ],
     },
     orderBy: { chunkIndex: 'asc' },
-    take: limit * 2,
+    take: limit * 3,
     select,
   });
-  return fallback.filter((row) => hasClauseBoundary(row.content, clauseNumber)).slice(0, limit);
+
+  const combined = new Map();
+  for (const row of candidates) {
+    if (hasClauseBoundary(row.content, clauseNumber)) {
+      combined.set(row.id, row);
+    }
+  }
+  for (const row of primary) {
+    if (!combined.has(row.id)) {
+      combined.set(row.id, row);
+    }
+  }
+  return [...combined.values()].slice(0, limit);
 }
 
 async function addAmendmentContext(database, results, documents) {
@@ -437,7 +448,10 @@ export async function retrieveAccessibleChunks(question, user, {
   rankRows(ranked, keywordRows.filter((row) => documentByVersion.has(row.documentVersionId)));
   rankRows(ranked, exactClauseRows, 10);
 
-  const keys = [...ranked.keys()].slice(0, Math.min(limit * 3, 60));
+  const keys = [...ranked.entries()]
+    .sort(([, left], [, right]) => right.score - left.score)
+    .slice(0, Math.min(limit * 3, 60))
+    .map(([key]) => key);
   const pairs = keys.map((key) => {
     const [documentVersionId, chunkIndex] = key.split(':');
     return { documentVersionId, chunkIndex: Number(chunkIndex) };
@@ -579,4 +593,4 @@ export async function retrieveAccessibleChunks(question, user, {
   };
 }
 
-export { clauseFromQuestion };
+export { clauseFromQuestion, hasClauseBoundary };

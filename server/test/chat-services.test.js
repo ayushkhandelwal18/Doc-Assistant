@@ -5,9 +5,14 @@ import {
   createChatService,
   generateValidatedAnswer,
   insufficientEvidenceAnswer,
+  resolveCitationPageNumber,
   validateAnswerLine,
 } from '../src/services/chat.service.js';
-import { retrieveAccessibleChunks } from '../src/services/hybrid-retrieval.service.js';
+import {
+  clauseFromQuestion,
+  hasClauseBoundary,
+  retrieveAccessibleChunks,
+} from '../src/services/hybrid-retrieval.service.js';
 import { isDummyOrTestDocument } from '../src/utils/document-access.js';
 
 const activeVersionId = 'c0d0a194-0c5d-4c12-8f76-9207b813c114';
@@ -838,4 +843,116 @@ test('circular amendment rules exclude future-dated circulars and supersede olde
   assert.equal(returnedOld?.amendmentStatus, 'superseded');
   assert.equal(returnedFuture?.amendmentStatus, 'not-yet-effective');
   assert.ok(returnedLatest, 'Latest effective circular must be attached');
+});
+
+test('Variant A clause matching handles nested numbers without colliding with similarly numbered clauses', () => {
+  assert.equal(clauseFromQuestion('What does Clause 4.12.3 say?'), '4.12.3');
+  assert.equal(clauseFromQuestion('Quote Section 13.3'), '13.3');
+  assert.equal(clauseFromQuestion('Read Clause 505'), '505');
+
+  assert.equal(hasClauseBoundary('Clause 4.1. Scope of bridge approaches.', '4.1'), true);
+  assert.equal(hasClauseBoundary('Clause 4.1.2 Embankment slope tolerance.', '4.1'), false);
+  assert.equal(hasClauseBoundary('Clause 4.12.3 Unforeseeable physical conditions.', '4.1'), false);
+  assert.equal(hasClauseBoundary('Clause 14.1 General safety.', '4.1'), false);
+  assert.equal(hasClauseBoundary('4.12.3 Unforeseeable physical conditions.', '4.12.3'), true);
+});
+
+test('multi-page chunks resolve citations to the exact printed page when page footers are present', () => {
+  const multiPageChunk = makeChunk({
+    pageStart: 1,
+    pageEnd: 4,
+    content: [
+      '1.1 Definitions',
+      'General project definitions apply.',
+      'NH-48 Road Modernization Project  | Page 1',
+      '4.12.3 Subsurface Verification',
+      'Contractor shall notify within 14 days.',
+      'NH-48 Road Modernization Project  | Page 2',
+      '7.4 Time for Completion',
+      'Works complete by 31 March 2026.',
+      'NH-48 Road Modernization Project  | Page 3',
+      '13.3 Variation Procedure',
+      'Contractor shall respond in writing within 14 days with a detailed rate analysis.',
+      'NH-48 Road Modernization Project  | Page 4',
+    ].join('\n'),
+  });
+
+  assert.equal(
+    resolveCitationPageNumber(multiPageChunk, 'Contractor shall respond in writing within 14 days with a detailed rate analysis.'),
+    4,
+  );
+  assert.equal(
+    resolveCitationPageNumber(multiPageChunk, 'Works complete by 31 March 2026.'),
+    3,
+  );
+  assert.equal(
+    resolveCitationPageNumber(makeChunk({ pageStart: 5, pageEnd: 8, content: 'Plain text without footers.' }), 'Plain text'),
+    5,
+  );
+});
+
+test('Variant A exact clause ranks #1 even when 25+ semantic/keyword chunks have higher map order', async () => {
+  const fillerChunks = Array.from({ length: 26 }, (_, i) => makeChunk({
+    id: `00000000-0000-4000-8000-${String(i + 10).padStart(12, '0')}`,
+    chunkIndex: i + 1,
+    content: `Unrelated general filler text paragraph ${i}.`,
+  }));
+  const targetChunk = makeChunk({
+    id: '99999999-9999-4999-8999-999999999999',
+    chunkIndex: 0,
+    pageStart: 3,
+    pageEnd: 3,
+    clauseNumber: '600.7',
+    content: 'Clause 1704 Structural Concrete Grades\nUse Grade M40 concrete with min 360 kg cement.',
+  });
+  const allChunks = new Map([targetChunk, ...fillerChunks].map((c) => [`${c.documentVersionId}:${c.chunkIndex}`, c]));
+
+  const retrieval = await retrieveAccessibleChunks('What does Clause 1704 say?', {
+    id: 'engineer-id',
+    role: 'ENGINEER',
+  }, {
+    embed: async () => [0.5],
+    vectorStore: {
+      searchActiveVersions: async () => fillerChunks.slice(0, 24).map((c, idx) => ({
+        score: 0.9 - idx * 0.01,
+        payload: { documentVersionId: c.documentVersionId, chunkIndex: c.chunkIndex },
+      })),
+    },
+    database: {
+      user: { findFirst: async () => ({ id: 'engineer-id', role: 'ENGINEER' }) },
+      package: { findFirst: async () => null },
+      document: { findMany: async () => [makeDocument()] },
+      $queryRaw: async () => fillerChunks.slice(12, 26),
+      documentChunk: {
+        findMany: async ({ where }) => {
+          if (where.OR?.[0]?.documentVersionId) {
+            return where.OR.map((p) => allChunks.get(`${p.documentVersionId}:${p.chunkIndex}`)).filter(Boolean);
+          }
+          if (where.OR?.some((cond) => cond.content?.contains?.includes('Clause 1704'))) {
+            return [targetChunk];
+          }
+          return [];
+        },
+      },
+    },
+  });
+
+  assert.equal(retrieval.chunks[0]?.id, targetChunk.id);
+  assert.ok(retrieval.chunks[0]?.sources.includes('exact-clause'));
+});
+
+test('citation validation accepts single sentences containing engineering abbreviations like Ch. and Km.', () => {
+  const chunk = makeChunk({
+    pageStart: 1,
+    pageEnd: 1,
+    document: { title: 'MOM #101', isGlobal: true },
+    content: 'Box culvert BC-04 at Ch. 12+400 cleared for M35 concrete; utility poles at Ch. 14+100 assigned to state discom.',
+  });
+  const chunksById = new Map([[originalChunkId, chunk]]);
+  const validated = validateAnswerLine(
+    `* At Ch. 12+400, Box culvert BC-04 was cleared for M35 concrete while Ch. 14+100 poles went to state discom. [[cite:${originalChunkId}]]`,
+    chunksById,
+  );
+  assert.ok(validated);
+  assert.equal(validated.citations.length, 1);
 });

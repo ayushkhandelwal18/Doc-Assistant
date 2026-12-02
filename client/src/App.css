@@ -1102,6 +1102,48 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
+.document-row-clickable {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.document-row-clickable:hover td {
+  background: #f3f8f6;
+}
+
+.document-name-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #213744;
+  font: inherit;
+  font-weight: 640;
+  text-align: left;
+  cursor: pointer;
+}
+
+.document-row-clickable:hover .document-name-text,
+.document-name-button:hover .document-name-text,
+.document-name-button:focus-visible .document-name-text {
+  color: #195f56;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.document-name-button:focus-visible {
+  outline: 2px solid #2b7a6f;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.document-row-icon {
+  flex: none;
+  color: #2b7a6f;
+}
+
 .role-tag {
   color: #536e82;
   background: #edf2f6;
@@ -2697,9 +2739,34 @@ tbody tr:last-child td {
   background: #eaf5f1;
 }
 
+.pdf-page-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pdf-page-input {
+  width: 52px;
+  min-height: 34px;
+  padding: 0 6px;
+  border: 1px solid #cdd8de;
+  border-radius: 6px;
+  color: #192d3a;
+  background: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 620;
+  text-align: center;
+}
+
+.pdf-page-input:focus-visible {
+  outline: 2px solid #2b7a6f;
+  outline-offset: 1px;
+}
+
 .pdf-page-readout,
 .pdf-zoom-readout {
-  min-width: 52px;
+  min-width: 44px;
   color: #213542;
   font-size: 13.5px;
   font-weight: 620;

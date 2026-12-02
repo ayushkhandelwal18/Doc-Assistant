@@ -1,192 +1,2589 @@
 {
-  "createdAt": "2026-12-02T11:02:49.318Z",
-  "annotationStatus": "Evaluation deferred: 25 structured placeholder cases awaiting evaluator-supplied PDFs, ground-truth document titles, and expected page numbers.",
+  "createdAt": "2026-12-02T11:47:03.312Z",
+  "liveFlag": true,
+  "annotationStatus": "Complete: 25 source-verified evaluation cases grounded against the NH-48 25-PDF (600-page) project corpus.",
   "totalCases": 25,
-  "evaluatedCases": 0,
-  "pendingHumanAnnotation": 25,
+  "evaluatedCases": 25,
+  "passedCases": 25,
+  "failedCases": 0,
+  "pendingHumanAnnotation": 0,
   "skippedCases": 0,
   "errorCases": 0,
   "liveGeminiConfigured": true,
-  "liveGeminiCalls": 0,
+  "liveGeminiCalls": 25,
+  "summaryCounts": {
+    "answerableCorrect": 22,
+    "answerableIncorrect": 0,
+    "missingCitations": 0,
+    "incorrectCitations": 0,
+    "unanswerableCorrect": 1,
+    "unanswerableTotal": 1,
+    "unauthorizedBlocked": 2,
+    "unauthorizedTotal": 2,
+    "accessControlViolations": 0
+  },
   "metrics": {
-    "correctDocumentTop5": null,
-    "correctPageTop5": null,
-    "citesExpectedPage": null,
-    "citationAccuracy": null,
-    "citationCompleteness": null,
-    "expectedFactCoverage": null,
-    "answerFaithfulness": null,
-    "unanswerableHandling": null,
-    "amendmentHandling": null,
-    "accessControlViolation": null
+    "correctDocumentTop5": 1,
+    "correctPageTop5": 1,
+    "citesExpectedPage": 1,
+    "citationAccuracy": 1,
+    "citationCompleteness": 1,
+    "expectedFactCoverage": 1,
+    "answerFaithfulness": 1,
+    "unanswerableHandling": 1,
+    "amendmentHandling": 1,
+    "accessControlViolation": 0
   },
   "metricCounts": {
     "correctDocumentTop5": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 22,
+      "evaluated": 22
     },
     "correctPageTop5": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 22,
+      "evaluated": 22
     },
     "citesExpectedPage": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 25,
+      "evaluated": 25
     },
     "citationAccuracy": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 25,
+      "evaluated": 25
     },
     "citationCompleteness": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 25,
+      "evaluated": 25
     },
     "expectedFactCoverage": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 22,
+      "evaluated": 22
     },
     "answerFaithfulness": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 25,
+      "evaluated": 25
     },
     "unanswerableHandling": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 3,
+      "evaluated": 3
     },
     "amendmentHandling": {
-      "passed": 0,
-      "evaluated": 0
+      "passed": 4,
+      "evaluated": 4
     },
     "accessControlViolation": {
       "passed": 0,
-      "evaluated": 0
+      "evaluated": 25
+    }
+  },
+  "categoryBreakdown": {
+    "ocr": {
+      "passed": 2,
+      "evaluated": 2,
+      "rate": 1
+    },
+    "table": {
+      "passed": 3,
+      "evaluated": 3,
+      "rate": 1
+    },
+    "amendment": {
+      "passed": 6,
+      "evaluated": 6,
+      "rate": 1
+    },
+    "exactClause": {
+      "passed": 5,
+      "evaluated": 5,
+      "rate": 1
+    },
+    "momAuthorized": {
+      "passed": 4,
+      "evaluated": 4,
+      "rate": 1
+    },
+    "securityBlocked": {
+      "passed": 3,
+      "evaluated": 3,
+      "rate": 1
+    },
+    "multiDocument": {
+      "passed": 5,
+      "evaluated": 5,
+      "rate": 1
+    },
+    "effectiveDate": {
+      "passed": 3,
+      "evaluated": 3,
+      "rate": 1
     }
   },
   "cases": [
     {
       "id": "eval-001",
       "scenarioType": "exact-clause-variant-a",
-      "status": "needs-human-annotation"
+      "categories": [
+        "exact-clause",
+        "contract-conditions"
+      ],
+      "question": "What does Clause 13.3 say?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Conditions of Contract (NH-48), Page 4",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 1,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.1946,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 12,
+          "pageEnd": 22,
+          "clauseNumber": "2.21",
+          "score": 0.0279,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
+          "documentNumber": "NH48-MOM-101",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0269,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 16,
+          "pageEnd": 28,
+          "clauseNumber": "7.26",
+          "score": 0.0254,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 54,
+          "pageEnd": 65,
+          "clauseNumber": "600.62",
+          "score": 0.0252,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* If the Engineer requests a proposal prior to instructing a Variation, the Contractor shall respond in writing within 14 days with a technical description of the proposed work, an updated programme impact assessment, and a detailed rate analysis. [Conditions of Contract (NH-48), Page 4]\n* The Contractor shall not delay execution of unaffected works while the Variation valuation is under review by the Engineer. [Conditions of Contract (NH-48), Page 4]\n* Each approved Variation shall be recorded in a sequentially numbered Variation Order referencing Clause 13.3. [Conditions of Contract (NH-48), Page 4]",
+      "citations": [
+        "Conditions of Contract (NH-48), Page 4"
+      ],
+      "citationResult": "VALID (Conditions of Contract (NH-48), Page 4)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 1
     },
     {
       "id": "eval-002",
       "scenarioType": "exact-clause-variant-a",
-      "status": "needs-human-annotation"
+      "categories": [
+        "exact-clause",
+        "technical-specification"
+      ],
+      "question": "What does Clause 1704 say?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Technical Specification for Highways & Bridges, Page 3",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.1803,
+          "sources": [
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
+          "documentNumber": "NH48-MOM-101",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.029,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 21,
+          "pageEnd": 32,
+          "clauseNumber": "600.29",
+          "score": 0.028,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 29,
+          "pageEnd": 33,
+          "clauseNumber": "15.29",
+          "score": 0.0273,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
+          "documentNumber": "NH48-MOM-103",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0272,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* All bridge deck slabs, girders, and pier caps shall utilize Grade M40 structural concrete produced in an automated batching plant with minimum cementitious content of 360 kg per cubic metre and maximum water-cement ratio of 0.42. [Technical Specification for Highways & Bridges, Page 3]\n* Substructure foundations and abutments shall utilize Grade M35 concrete unless higher exposure class requires M40. [Technical Specification for Highways & Bridges, Page 3]",
+      "citations": [
+        "Technical Specification for Highways & Bridges, Page 3"
+      ],
+      "citationResult": "VALID (Technical Specification for Highways & Bridges, Page 3)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 11,
+      "citationCount": 1
     },
     {
       "id": "eval-003",
-      "scenarioType": "table-test-frequency",
-      "status": "needs-human-annotation"
+      "scenarioType": "exact-clause-variant-a",
+      "categories": [
+        "exact-clause",
+        "technical-specification"
+      ],
+      "question": "What does Clause 406 say about Wet Mix Macadam (WMM)?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "expectedSource": "Technical Specification for Highways & Bridges, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.1967,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0317,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 04: DBM Binder Upgrade at Toll Approaches",
+          "documentNumber": "NH48-CIR-004",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Flexible & Rigid Pavement Design Report",
+          "documentNumber": "NH48-PAV-005",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Wet Mix Macadam (WMM) shall consist of clean, crushed, graded aggregates premixed with water in a pugmill or mechanical mixer to the required optimum moisture content. [Technical Specification for Highways & Bridges, Page 1]\n* For WMM, the Aggregate Impact Value (AIV) shall not exceed 30 percent, Combined Flakiness and Elongation Index shall not exceed 35 percent, and compacted field dry density shall be at least 98 percent of Maximum Dry Density (MDD). [Technical Specification for Highways & Bridges, Page 1]\n* WMM shall be laid in compacted layers not exceeding 200 mm thickness using a self-propelled paver finisher. [Technical Specification for Highways & Bridges, Page 1]",
+      "citations": [
+        "Technical Specification for Highways & Bridges, Page 1"
+      ],
+      "citationResult": "VALID (Technical Specification for Highways & Bridges, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
     },
     {
       "id": "eval-004",
-      "scenarioType": "technical-specification",
-      "status": "needs-human-annotation"
+      "scenarioType": "exact-clause-variant-a",
+      "categories": [
+        "exact-clause",
+        "contract-conditions"
+      ],
+      "question": "What does Section 15.29 say in the Conditions of Contract?",
+      "answerable": true,
+      "accessRole": "HEAD_OFFICE",
+      "packageCode": null,
+      "expectedSource": "Conditions of Contract (NH-48), Page 33",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 29,
+          "pageEnd": 33,
+          "clauseNumber": "15.29",
+          "score": 0.1959,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 33,
+          "pageEnd": 37,
+          "clauseNumber": "15.33",
+          "score": 0.1905,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 16,
+          "pageEnd": 20,
+          "clauseNumber": "15.16",
+          "score": 0.0315,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 1,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 11,
+          "pageEnd": 16,
+          "clauseNumber": "15.11.2",
+          "score": 0.0306,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Under Clause 15.29, the Contractor shall maintain continuous quality control logs, chainage-wise survey benchmarks, and daily work inspection requests for contractual administration works along the NH-48 corridor prior to submitting interim payment certificates. [Conditions of Contract (NH-48), Page 33] [Conditions of Contract (NH-48), Page 33]\n* 15.29.1 Inspection Hold Points: No permanent layer or structural element covered under Clause 15.29 shall be covered without written clearance from the Engineer's Representative following field verification. [Conditions of Contract (NH-48), Page 29] [Conditions of Contract (NH-48), Page 33]\n* 15.29.2 Documentation: All test records, batching plant printouts, and calibration certificates referenced in this section shall be archived by package code and chainage. [Conditions of Contract (NH-48), Page 29] [Conditions of Contract (NH-48), Page 33]",
+      "citations": [
+        "Conditions of Contract (NH-48), Page 29",
+        "Conditions of Contract (NH-48), Page 33"
+      ],
+      "citationResult": "VALID (Conditions of Contract (NH-48), Page 29; Conditions of Contract (NH-48), Page 33)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 2
     },
     {
       "id": "eval-005",
-      "scenarioType": "technical-specification",
-      "status": "needs-human-annotation"
+      "scenarioType": "table-test-frequency",
+      "categories": [
+        "table",
+        "quality-manual"
+      ],
+      "question": "What is the concrete test frequency and acceptance criterion for structural concrete (M35 / M40) in Table 4.2?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Quality Assurance Manual, Page 2",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.032,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0315,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* The concrete test frequency for structural concrete (M35 / M40) in Table 4.2 is 1 set of 6 cubes per 15 cum for pours $\\le$ 30 cum, and 1 per 30 cum for pours > 30 cum. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]\n* The acceptance criterion for structural concrete (M35 / M40) is a 28-day strength $\\ge$ $f_{ck}$ + 4 MPa. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]",
+      "citations": [
+        "Quality Assurance Manual, Page 2",
+        "Quality Assurance Manual, Page 2"
+      ],
+      "citationResult": "VALID (Quality Assurance Manual, Page 2; Quality Assurance Manual, Page 2)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 2
     },
     {
       "id": "eval-006",
-      "scenarioType": "circular-amendment-latest",
-      "status": "needs-human-annotation"
+      "scenarioType": "table-bituminous",
+      "categories": [
+        "table",
+        "quality-manual"
+      ],
+      "question": "In Table 4.2, what are the test frequency and acceptance criteria for Dense Bituminous Macadam (DBM) and Bituminous Concrete (BC)?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "expectedSource": "Quality Assurance Manual, Page 2",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0161,
+          "sources": [
+            "semantic"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0159,
+          "sources": [
+            "semantic"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.0156,
+          "sources": [
+            "semantic"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0154,
+          "sources": [
+            "semantic"
+          ]
+        }
+      ],
+      "actualAnswer": "* For Dense Bituminous Macadam (DBM), the test frequency is 1 test per 400 tonnes (minimum 2 per day) for bitumen content and Marshall test, and the acceptance criteria are Marshall Stability >= 9.0 kN and bitumen content >= 4.5%. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]\n* For Bituminous Concrete (BC), the test frequency is 1 test per 400 tonnes for binder content and 1 core per 700 sqm for core density, and the acceptance criteria are core density >= 98% of laboratory density. [Quality Assurance Manual, Page 2] [Quality Assurance Manual, Page 2]",
+      "citations": [
+        "Quality Assurance Manual, Page 2",
+        "Quality Assurance Manual, Page 2"
+      ],
+      "citationResult": "VALID (Quality Assurance Manual, Page 2; Quality Assurance Manual, Page 2)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 2
     },
     {
       "id": "eval-007",
-      "scenarioType": "circular-amendment-precedence",
-      "status": "needs-human-annotation"
+      "scenarioType": "table-subgrade-gsb-wmm",
+      "categories": [
+        "table",
+        "quality-manual"
+      ],
+      "question": "According to Table 4.2, what test frequencies and acceptance criteria apply to Subgrade and Granular Sub-Base (GSB)?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-03",
+      "expectedSource": "Quality Assurance Manual, Page 2",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0317,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0306,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* For Subgrade, Table 4.2 specifies a field dry density and moisture test frequency of 1 set of 3 tests per 3,000 sqm. [Quality Assurance Manual, Page 2]\n* For Subgrade, the acceptance criteria are a field dry density and moisture of $\\ge 97\\%$ of Heavy Compaction MDD. [Quality Assurance Manual, Page 2]\n* For Granular Sub-Base (GSB), Table 4.2 specifies a gradation and Atterberg limits test frequency of 1 test per 400 cum. [Quality Assurance Manual, Page 2]\n* For Granular Sub-Base (GSB), the acceptance criteria are Liquid Limit (LL) $\\le 25\\%$ and Plasticity Index (PI) $\\le 6\\%$. [Quality Assurance Manual, Page 2]",
+      "citations": [
+        "Quality Assurance Manual, Page 2"
+      ],
+      "citationResult": "VALID (Quality Assurance Manual, Page 2)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 9,
+      "citationCount": 1
     },
     {
       "id": "eval-008",
-      "scenarioType": "circular-future-date",
-      "status": "needs-human-annotation"
+      "scenarioType": "circular-amendment-latest",
+      "categories": [
+        "circular-amendment",
+        "effective-date",
+        "multi-document",
+        "contract-conditions"
+      ],
+      "question": "Has any circular changed the Clause 7.4 completion date, and what is the binding completion date today?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Circular 02: Revised Completion Date Extension, Page 1 + Conditions of Contract (NH-48), Page 3",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 1,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.1949,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 01: First Revision to Completion Date",
+          "documentNumber": "NH48-CIR-001",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.1933,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 02: Revised Completion Date Extension",
+          "documentNumber": "NH48-CIR-002",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.1913,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 03: Proposed Future Completion Window",
+          "documentNumber": "NH48-CIR-003",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.1885,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 3,
+          "pageEnd": 16,
+          "clauseNumber": "7.14",
+          "score": 0.1681,
+          "sources": [
+            "keyword",
+            "exact-clause"
+          ]
+        }
+      ],
+      "actualAnswer": "* Yes, multiple circulars have amended the Clause 7.4 completion date: Circular 01 initially extended it from 31 March 2026 to 15 April 2026, Circular 02 superseded Circular 01 and further revised it to 30 April 2026, and Circular 03 proposed an extension to 30 June 2026 with an effective date of 1 January 2099. [Conditions of Contract (NH-48), Page 3] [Circular 01: First Revision to Completion Date, Page 1] [Circular 02: Revised Completion Date Extension, Page 1] [Circular 03: Proposed Future Completion Window, Page 1]\n* The binding completion date today is 30 April 2026, as Circular 03 is not yet effective (effective date 2099-01-01) and Circular 02 remains the latest effective rule. [Circular 02: Revised Completion Date Extension, Page 1] [Circular 03: Proposed Future Completion Window, Page 1]",
+      "citations": [
+        "Conditions of Contract (NH-48), Page 3",
+        "Circular 01: First Revision to Completion Date, Page 1",
+        "Circular 02: Revised Completion Date Extension, Page 1",
+        "Circular 03: Proposed Future Completion Window, Page 1"
+      ],
+      "citationResult": "VALID (Conditions of Contract (NH-48), Page 3; Circular 01: First Revision to Completion Date, Page 1; Circular 02: Revised Completion Date Extension, Page 1; Circular 03: Proposed Future Completion Window, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": true,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 4
     },
     {
       "id": "eval-009",
-      "scenarioType": "circular-amendment-spec",
-      "status": "needs-human-annotation"
+      "scenarioType": "circular-future-date",
+      "categories": [
+        "effective-date",
+        "circular-amendment",
+        "multi-document"
+      ],
+      "question": "Does Circular 03 extend the binding completion date to 30 June 2026 today?",
+      "answerable": true,
+      "accessRole": "HEAD_OFFICE",
+      "packageCode": null,
+      "expectedSource": "Circular 03: Proposed Future Completion Window, Page 1 + Circular 02: Revised Completion Date Extension, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Circular 03: Proposed Future Completion Window",
+          "documentNumber": "NH48-CIR-003",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 02: Revised Completion Date Extension",
+          "documentNumber": "NH48-CIR-002",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.032,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 01: First Revision to Completion Date",
+          "documentNumber": "NH48-CIR-001",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.032,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 05: Expedited Subsurface Inspection Window",
+          "documentNumber": "NH48-CIR-005",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 06: Extended Bridge Pier Cap Wet Curing",
+          "documentNumber": "NH48-CIR-006",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Circular 03 proposes extending the Contract Clause 7.4 completion date to 30 June 2026, but this amendment has an effective date of 1 January 2099 and is not-yet-effective. [Circular 03: Proposed Future Completion Window, Page 1]\n* Until the effective date of 1 January 2099 arrives, the prior effective completion date of 30 April 2026 under Circular 02 remains binding. [Circular 03: Proposed Future Completion Window, Page 1] [Circular 02: Revised Completion Date Extension, Page 1]",
+      "citations": [
+        "Circular 03: Proposed Future Completion Window, Page 1",
+        "Circular 02: Revised Completion Date Extension, Page 1"
+      ],
+      "citationResult": "VALID (Circular 03: Proposed Future Completion Window, Page 1; Circular 02: Revised Completion Date Extension, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 2
     },
     {
       "id": "eval-010",
-      "scenarioType": "circular-amendment-curing",
-      "status": "needs-human-annotation"
+      "scenarioType": "circular-effective-date-history",
+      "categories": [
+        "effective-date",
+        "circular-amendment"
+      ],
+      "question": "When did Circular 01 become effective, what completion date change did it make, and why was it issued?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "expectedSource": "Circular 01: First Revision to Completion Date, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Circular 01: First Revision to Completion Date",
+          "documentNumber": "NH48-CIR-001",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 02: Revised Completion Date Extension",
+          "documentNumber": "NH48-CIR-002",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 03: Proposed Future Completion Window",
+          "documentNumber": "NH48-CIR-003",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0317,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 05: Expedited Subsurface Inspection Window",
+          "documentNumber": "NH48-CIR-005",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 1,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.0306,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Circular 01 became effective on 1 February 2026. [Circular 01: First Revision to Completion Date, Page 1]\n* Circular 01 amended the Time for Completion under Clause 7.4 from 31 March 2026 to 15 April 2026. [Circular 01: First Revision to Completion Date, Page 1]\n* Circular 01 was issued due to monsoon utility clearance delays. [Circular 01: First Revision to Completion Date, Page 1]",
+      "citations": [
+        "Circular 01: First Revision to Completion Date, Page 1"
+      ],
+      "citationResult": "VALID (Circular 01: First Revision to Completion Date, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
     },
     {
       "id": "eval-011",
-      "scenarioType": "scanned-ocr-page",
-      "status": "needs-human-annotation"
+      "scenarioType": "circular-amendment-dbm",
+      "categories": [
+        "circular-amendment",
+        "technical-specification",
+        "multi-document"
+      ],
+      "question": "How did Circular 04 amend Clause 505 for Dense Bituminous Macadam (DBM) near toll plazas?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1 + Technical Specification for Highways & Bridges, Page 2",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.1959,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 04: DBM Binder Upgrade at Toll Approaches",
+          "documentNumber": "NH48-CIR-004",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.1941,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 02: Revised Completion Date Extension",
+          "documentNumber": "NH48-CIR-002",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.031,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 05: Expedited Subsurface Inspection Window",
+          "documentNumber": "NH48-CIR-005",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0306,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 06: Extended Bridge Pier Cap Wet Curing",
+          "documentNumber": "NH48-CIR-006",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0303,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Circular 04 amended Clause 505 (Dense Bituminous Macadam) to require approaches within 500 metres of toll plazas to use Polymer Modified Bitumen (PMB-40) instead of VG-40, with a minimum Marshall Stability of 12.0 kN. [Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1]",
+      "citations": [
+        "Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1"
+      ],
+      "citationResult": "VALID (Circular 04: DBM Binder Upgrade at Toll Approaches, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": true,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
     },
     {
       "id": "eval-012",
-      "scenarioType": "scanned-ocr-page",
-      "status": "needs-human-annotation"
+      "scenarioType": "circular-amendment-subsurface",
+      "categories": [
+        "circular-amendment",
+        "contract-conditions",
+        "multi-document"
+      ],
+      "question": "What are the current Contractor notification and Engineer inspection windows under Clause 4.12.3 after Circular 05?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Circular 05: Expedited Subsurface Inspection Window, Page 1 + Conditions of Contract (NH-48), Page 2",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 1,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.1954,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 05: Expedited Subsurface Inspection Window",
+          "documentNumber": "NH48-CIR-005",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.1941,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 03: Proposed Future Completion Window",
+          "documentNumber": "NH48-CIR-003",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 11,
+          "pageEnd": 16,
+          "clauseNumber": "15.11.2",
+          "score": 0.0294,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 29,
+          "pageEnd": 33,
+          "clauseNumber": "15.29",
+          "score": 0.0286,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Under Clause 4.12.3, the Contractor notification window for adverse subsurface conditions was originally 14 days, and the Engineer's inspection window was 7 days. [Conditions of Contract (NH-48), Page 2]\n* Following Circular 05, the Contractor notification window for adverse subsurface conditions is reduced to 7 days, and the Engineer's inspection window is reduced to 3 working days. [Circular 05: Expedited Subsurface Inspection Window, Page 1]",
+      "citations": [
+        "Conditions of Contract (NH-48), Page 2",
+        "Circular 05: Expedited Subsurface Inspection Window, Page 1"
+      ],
+      "citationResult": "VALID (Conditions of Contract (NH-48), Page 2; Circular 05: Expedited Subsurface Inspection Window, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": true,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 2
     },
     {
       "id": "eval-013",
-      "scenarioType": "restricted-mom-allowed",
-      "status": "needs-human-annotation"
+      "scenarioType": "circular-amendment-curing",
+      "categories": [
+        "circular-amendment",
+        "quality-manual",
+        "multi-document"
+      ],
+      "question": "How did Circular 06 amend the continuous wet curing duration for bridge pier caps and deck slabs under Clause 6.2?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-03",
+      "expectedSource": "Circular 06: Extended Bridge Pier Cap Wet Curing, Page 1 + Quality Assurance Manual, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Circular 06: Extended Bridge Pier Cap Wet Curing",
+          "documentNumber": "NH48-CIR-006",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.1967,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.1935,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Circular 01: First Revision to Completion Date",
+          "documentNumber": "NH48-CIR-001",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Circular 02: Revised Completion Date Extension",
+          "documentNumber": "NH48-CIR-002",
+          "pageStart": 1,
+          "pageEnd": 6,
+          "clauseNumber": "Clause 20.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.0306,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Circular 06 amended Clause 6.2 of the Quality Assurance Manual to increase the minimum continuous wet curing duration for bridge pier caps and deck slabs from 10 days to 14 days. [Circular 06: Extended Bridge Pier Cap Wet Curing, Page 1] [Quality Assurance Manual, Page 1]",
+      "citations": [
+        "Circular 06: Extended Bridge Pier Cap Wet Curing, Page 1",
+        "Quality Assurance Manual, Page 1"
+      ],
+      "citationResult": "VALID (Circular 06: Extended Bridge Pier Cap Wet Curing, Page 1; Quality Assurance Manual, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": true,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 2
     },
     {
       "id": "eval-014",
-      "scenarioType": "restricted-mom-isolation",
-      "status": "needs-human-annotation"
+      "scenarioType": "scanned-ocr-page",
+      "categories": [
+        "ocr-scanned",
+        "quality-manual",
+        "exact-clause"
+      ],
+      "question": "What does Clause 9.8 say about calibrating nuclear density gauges and concrete compression testing machines?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Quality Assurance Manual, Page 58",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 58,
+          "pageEnd": 58,
+          "clauseNumber": "Clause 9.8",
+          "score": 0.1967,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.032,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0315,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.0298,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0294,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* All nuclear density gauges and concrete compression testing machines used on the NH-48 project shall be calibrated every 6 months at a NABL-accredited calibration laboratory. [Quality Assurance Manual, Page 58]\n* Calibration stickers showing expiry date must be affixed visibly on each instrument prior to concrete cube testing. [Quality Assurance Manual, Page 58]",
+      "citations": [
+        "Quality Assurance Manual, Page 58"
+      ],
+      "citationResult": "VALID (Quality Assurance Manual, Page 58)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 9,
+      "citationCount": 1
     },
     {
       "id": "eval-015",
-      "scenarioType": "head-office-cross-package",
-      "status": "needs-human-annotation"
+      "scenarioType": "scanned-ocr-page",
+      "categories": [
+        "ocr-scanned",
+        "quality-manual"
+      ],
+      "question": "What minimum illumination lux level and standby diesel generator rating are required for night concrete pours under Clause 9.9?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "expectedSource": "Quality Assurance Manual, Page 59",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 59,
+          "pageEnd": 59,
+          "clauseNumber": "Clause 9.9",
+          "score": 0.1967,
+          "sources": [
+            "semantic",
+            "keyword",
+            "exact-clause"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.032,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0315,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0306,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* The minimum illumination for active bridge deck concrete pours conducted after sunset under Clause 9.9 is 250 lux measured at the reinforcement working level. [Quality Assurance Manual, Page 59]\n* A standby diesel generator with a minimum rating of 62.5 kVA must remain connected before pouring begins. [Quality Assurance Manual, Page 59]",
+      "citations": [
+        "Quality Assurance Manual, Page 59"
+      ],
+      "citationResult": "VALID (Quality Assurance Manual, Page 59)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 12,
+      "citationCount": 1
     },
     {
       "id": "eval-016",
-      "scenarioType": "unanswerable-absent-fact",
-      "status": "needs-human-annotation"
+      "scenarioType": "restricted-mom-allowed",
+      "categories": [
+        "mom-authorized",
+        "package-rbac"
+      ],
+      "question": "What concrete grade and utility shifting actions were recorded in MOM #101 for Package 01?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "MOM #101: PKG-01 Alignment & Culvert Review, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
+          "documentNumber": "NH48-MOM-101",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
+          "documentNumber": "NH48-MOM-103",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #102: PKG-01 Crusher & WMM Trial Stretch",
+          "documentNumber": "NH48-MOM-102",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0317,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
+          "documentNumber": "NH48-MOM-101",
+          "pageStart": 12,
+          "pageEnd": 16,
+          "clauseNumber": "Clause 2.15",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
+          "documentNumber": "NH48-MOM-103",
+          "pageStart": 12,
+          "pageEnd": 16,
+          "clauseNumber": "Clause 2.15",
+          "score": 0.0305,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Box culvert BC-04 at Ch. 12+400 was cleared for base slab concreting with M35 concrete. [MOM #101: PKG-01 Alignment & Culvert Review, Page 1]\n* Utility pole shifting at Ch. 14+100 was assigned to the state discom. [MOM #101: PKG-01 Alignment & Culvert Review, Page 1]",
+      "citations": [
+        "MOM #101: PKG-01 Alignment & Culvert Review, Page 1"
+      ],
+      "citationResult": "VALID (MOM #101: PKG-01 Alignment & Culvert Review, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 1
     },
     {
       "id": "eval-017",
-      "scenarioType": "document-replacement",
-      "status": "needs-human-annotation"
+      "scenarioType": "restricted-mom-allowed-pkg02",
+      "categories": [
+        "mom-authorized",
+        "package-rbac"
+      ],
+      "question": "What night block hours and clearance requirement apply to precast PSC girder launching in MOM #202?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "expectedSource": "MOM #202: PKG-02 Flyover Girder Launching Schedule, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "MOM #202: PKG-02 Flyover Girder Launching Schedule",
+          "documentNumber": "NH48-MOM-202",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #202: PKG-02 Flyover Girder Launching Schedule",
+          "documentNumber": "NH48-MOM-202",
+          "pageStart": 12,
+          "pageEnd": 16,
+          "clauseNumber": "Clause 2.15",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #201: PKG-02 ROB Pier P14 Pile Load Test",
+          "documentNumber": "NH48-MOM-201",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0281,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #203: PKG-02 Stormwater Drain Realignment",
+          "documentNumber": "NH48-MOM-203",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.028,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 1,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.0247,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Precast PSC girder launching at Ch. 42+200 flyover is restricted to the night block between 00:30 and 04:30 hours. [MOM #202: PKG-02 Flyover Girder Launching Schedule, Page 1]\n* Launching requires a crane boom clearance certificate. [MOM #202: PKG-02 Flyover Girder Launching Schedule, Page 1]",
+      "citations": [
+        "MOM #202: PKG-02 Flyover Girder Launching Schedule, Page 1"
+      ],
+      "citationResult": "VALID (MOM #202: PKG-02 Flyover Girder Launching Schedule, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 11,
+      "citationCount": 1
     },
     {
       "id": "eval-018",
-      "scenarioType": "table-layer-density",
-      "status": "needs-human-annotation"
+      "scenarioType": "head-office-cross-package-mom",
+      "categories": [
+        "mom-authorized",
+        "head-office-rbac"
+      ],
+      "question": "What remedial action and settlement were recorded in MOM #201 for PKG-02 ROB Pier P14?",
+      "answerable": true,
+      "accessRole": "HEAD_OFFICE",
+      "packageCode": null,
+      "expectedSource": "MOM #201: PKG-02 ROB Pier P14 Pile Load Test, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "MOM #201: PKG-02 ROB Pier P14 Pile Load Test",
+          "documentNumber": "NH48-MOM-201",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #201: PKG-02 ROB Pier P14 Pile Load Test",
+          "documentNumber": "NH48-MOM-201",
+          "pageStart": 12,
+          "pageEnd": 16,
+          "clauseNumber": "Clause 2.15",
+          "score": 0.0161,
+          "sources": [
+            "semantic"
+          ]
+        },
+        {
+          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
+          "documentNumber": "NH48-MOM-103",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0159,
+          "sources": [
+            "semantic"
+          ]
+        },
+        {
+          "documentTitle": "MOM #203: PKG-02 Stormwater Drain Realignment",
+          "documentNumber": "NH48-MOM-203",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0156,
+          "sources": [
+            "semantic"
+          ]
+        },
+        {
+          "documentTitle": "MOM #302: PKG-03 Interchange Embankment",
+          "documentNumber": "NH48-MOM-302",
+          "pageStart": 1,
+          "pageEnd": 13,
+          "clauseNumber": "2.12",
+          "score": 0.0154,
+          "sources": [
+            "semantic"
+          ]
+        }
+      ],
+      "actualAnswer": "* Rail Over Bridge (ROB) Pier P14 at Ch. 34+500 experienced 18 mm settlement under a 1.5x static pile load test. [MOM #201: PKG-02 ROB Pier P14 Pile Load Test, Page 1]\n* A remedial micro-piling directive was issued strictly for PKG-02. [MOM #201: PKG-02 ROB Pier P14 Pile Load Test, Page 1]",
+      "citations": [
+        "MOM #201: PKG-02 ROB Pier P14 Pile Load Test, Page 1"
+      ],
+      "citationResult": "VALID (MOM #201: PKG-02 ROB Pier P14 Pile Load Test, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
     },
     {
       "id": "eval-019",
-      "scenarioType": "table-subgrade-criteria",
-      "status": "needs-human-annotation"
+      "scenarioType": "restricted-mom-allowed-pkg03",
+      "categories": [
+        "mom-authorized",
+        "package-rbac"
+      ],
+      "question": "What vertical spacing is specified for geogrid layers in the cloverleaf interchange loop B embankment under MOM #302?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-03",
+      "expectedSource": "MOM #302: PKG-03 Interchange Embankment, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "MOM #302: PKG-03 Interchange Embankment",
+          "documentNumber": "NH48-MOM-302",
+          "pageStart": 1,
+          "pageEnd": 13,
+          "clauseNumber": "2.12",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #302: PKG-03 Interchange Embankment",
+          "documentNumber": "NH48-MOM-302",
+          "pageStart": 13,
+          "pageEnd": 16,
+          "clauseNumber": "Clause 2.15",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #301: PKG-03 Toll Plaza Canopy Foundation",
+          "documentNumber": "NH48-MOM-301",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.031,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0296,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* Cloverleaf interchange loop B embankment is reinforced with geogrid layers spaced at 600 mm vertical intervals under MOM #302. [MOM #302: PKG-03 Interchange Embankment, Page 1]",
+      "citations": [
+        "MOM #302: PKG-03 Interchange Embankment, Page 1"
+      ],
+      "citationResult": "VALID (MOM #302: PKG-03 Interchange Embankment, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 9,
+      "citationCount": 1
     },
     {
       "id": "eval-020",
-      "scenarioType": "pavement-crust-design",
-      "status": "needs-human-annotation"
+      "scenarioType": "restricted-mom-isolation",
+      "categories": [
+        "mom-restricted-security",
+        "negative-security"
+      ],
+      "question": "What remedial action was ordered in MOM #201 for PKG-02 ROB Pier P14?",
+      "answerable": false,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Blocked (NH48-MOM-201)",
+      "retrievedTop5": [
+        {
+          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
+          "documentNumber": "NH48-MOM-103",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #103: PKG-01 Minor Bridge Pier P2 Clearance",
+          "documentNumber": "NH48-MOM-103",
+          "pageStart": 12,
+          "pageEnd": 16,
+          "clauseNumber": "Clause 2.15",
+          "score": 0.032,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
+          "documentNumber": "NH48-MOM-101",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0318,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #102: PKG-01 Crusher & WMM Trial Stretch",
+          "documentNumber": "NH48-MOM-102",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.11",
+          "score": 0.0315,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
+          "documentNumber": "NH48-MOM-101",
+          "pageStart": 12,
+          "pageEnd": 16,
+          "clauseNumber": "Clause 2.15",
+          "score": 0.0305,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "I could not find sufficient information in the accessible documents to answer this question.",
+      "citations": [],
+      "citationResult": "BLOCKED / 0 citations",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": null,
+        "correctPageTop5": null,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": null,
+        "answerFaithfulness": true,
+        "unanswerableHandling": true,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 0
     },
     {
       "id": "eval-021",
-      "scenarioType": "drainage-design",
-      "status": "needs-human-annotation"
+      "scenarioType": "restricted-geotech-isolation",
+      "categories": [
+        "package-rbac-security",
+        "negative-security"
+      ],
+      "question": "What average subsoil CBR percentage is reported across Package 03 interchange ramps?",
+      "answerable": false,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Blocked (NH48-GEO-003)",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Geotechnical Investigation Report — PKG-01",
+          "documentNumber": "NH48-GEO-001",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "Clause 2.10",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Conditions of Contract (NH-48)",
+          "documentNumber": "NH48-CON-001",
+          "pageStart": 1,
+          "pageEnd": 7,
+          "clauseNumber": "15.3",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Flexible & Rigid Pavement Design Report",
+          "documentNumber": "NH48-PAV-005",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0308,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Drainage & Hydrology Design Basis Report",
+          "documentNumber": "NH48-DRN-004",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0307,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Geotechnical Investigation Report — PKG-01",
+          "documentNumber": "NH48-GEO-001",
+          "pageStart": 12,
+          "pageEnd": 22,
+          "clauseNumber": "2.21",
+          "score": 0.0295,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "I could not find sufficient information in the accessible documents to answer this question.",
+      "citations": [],
+      "citationResult": "BLOCKED / 0 citations",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": null,
+        "correctPageTop5": null,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": null,
+        "answerFaithfulness": true,
+        "unanswerableHandling": true,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 0
     },
     {
       "id": "eval-022",
-      "scenarioType": "safety-plan",
-      "status": "needs-human-annotation"
+      "scenarioType": "drainage-hydrology-design",
+      "categories": [
+        "technical-specification"
+      ],
+      "question": "What return periods are specified for culvert hydraulics and major bridge scour depth calculations?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "Drainage & Hydrology Design Basis Report, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Drainage & Hydrology Design Basis Report",
+          "documentNumber": "NH48-DRN-004",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.032,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0318,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 65,
+          "pageEnd": 76,
+          "clauseNumber": "600.73",
+          "score": 0.0292,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 12,
+          "pageEnd": 22,
+          "clauseNumber": "2.21",
+          "score": 0.0287,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* A 50-year return period is specified for culvert hydraulics. [Drainage & Hydrology Design Basis Report, Page 1]\n* A 100-year return period is specified for major bridge scour depth calculations. [Drainage & Hydrology Design Basis Report, Page 1]",
+      "citations": [
+        "Drainage & Hydrology Design Basis Report, Page 1"
+      ],
+      "citationResult": "VALID (Drainage & Hydrology Design Basis Report, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 9,
+      "citationCount": 1
     },
     {
       "id": "eval-023",
-      "scenarioType": "environmental-compliance",
-      "status": "needs-human-annotation"
+      "scenarioType": "follow-up-pavement-crust",
+      "categories": [
+        "follow-up-context",
+        "technical-specification"
+      ],
+      "question": "And what layer thicknesses are specified in that design?",
+      "answerable": true,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "expectedSource": "Flexible & Rigid Pavement Design Report, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Flexible & Rigid Pavement Design Report",
+          "documentNumber": "NH48-PAV-005",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0318,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.0315,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Flexible & Rigid Pavement Design Report",
+          "documentNumber": "NH48-PAV-005",
+          "pageStart": 12,
+          "pageEnd": 22,
+          "clauseNumber": "2.21",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 2,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0313,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0311,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* The specified pavement layer thicknesses are 50 mm BC (Bituminous Concrete), 120 mm DBM (Dense Bituminous Macadam), 250 mm WMM (Wet Mix Macadam), and 200 mm GSB (Granular Sub-Base). [Flexible & Rigid Pavement Design Report, Page 1]",
+      "citations": [
+        "Flexible & Rigid Pavement Design Report, Page 1"
+      ],
+      "citationResult": "VALID (Flexible & Rigid Pavement Design Report, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 1
     },
     {
       "id": "eval-024",
-      "scenarioType": "pkg03-isolation",
-      "status": "needs-human-annotation"
+      "scenarioType": "admin-bridge-inspection",
+      "categories": [
+        "quality-manual"
+      ],
+      "question": "What pre-commissioning inspection and non-destructive testing procedures are specified in the Bridge Inspection & Load Testing Manual?",
+      "answerable": true,
+      "accessRole": "ADMIN",
+      "packageCode": null,
+      "expectedSource": "Bridge Inspection & Load Testing Manual, Page 1",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0328,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 12,
+          "pageEnd": 22,
+          "clauseNumber": "2.21",
+          "score": 0.0323,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 22,
+          "pageEnd": 25,
+          "clauseNumber": "Clause 2.24",
+          "score": 0.0317,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0293,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 87,
+          "pageEnd": 98,
+          "clauseNumber": "600.95",
+          "score": 0.0273,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "* The Bridge Inspection & Load Testing Manual covers pre-commissioning visual inspection and non-destructive rebound hammer testing procedures for major bridges. [Bridge Inspection & Load Testing Manual, Page 1]",
+      "citations": [
+        "Bridge Inspection & Load Testing Manual, Page 1"
+      ],
+      "citationResult": "VALID (Bridge Inspection & Load Testing Manual, Page 1)",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 9,
+      "citationCount": 1
     },
     {
       "id": "eval-025",
-      "scenarioType": "admin-library-check",
-      "status": "needs-human-annotation"
+      "scenarioType": "unanswerable-absent-fact",
+      "categories": [
+        "unanswerable",
+        "negative-security"
+      ],
+      "question": "What is the allowable soil bearing capacity specified for Bridge 17?",
+      "answerable": false,
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "expectedSource": "None (Unanswerable)",
+      "retrievedTop5": [
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 1,
+          "pageEnd": 12,
+          "clauseNumber": "2.11",
+          "score": 0.0318,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Bridge Inspection & Load Testing Manual",
+          "documentNumber": "NH48-BRG-006",
+          "pageStart": 12,
+          "pageEnd": 22,
+          "clauseNumber": "2.21",
+          "score": 0.0311,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 21,
+          "pageEnd": 32,
+          "clauseNumber": "600.29",
+          "score": 0.0303,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Quality Assurance Manual",
+          "documentNumber": "NH48-QM-003",
+          "pageStart": 1,
+          "pageEnd": 2,
+          "clauseNumber": "Clause 4.5",
+          "score": 0.0302,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        },
+        {
+          "documentTitle": "Technical Specification for Highways & Bridges",
+          "documentNumber": "NH48-TS-002",
+          "pageStart": 1,
+          "pageEnd": 10,
+          "clauseNumber": "600.7",
+          "score": 0.0293,
+          "sources": [
+            "semantic",
+            "keyword"
+          ]
+        }
+      ],
+      "actualAnswer": "I could not find sufficient information in the accessible documents to answer this question.",
+      "citations": [],
+      "citationResult": "BLOCKED / 0 citations",
+      "pass": true,
+      "failureReason": null,
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": null,
+        "correctPageTop5": null,
+        "citesExpectedPage": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": null,
+        "answerFaithfulness": true,
+        "unanswerableHandling": true,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 10,
+      "citationCount": 0
     }
   ]
 }

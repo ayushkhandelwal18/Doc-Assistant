@@ -23,3 +23,7 @@ server/sample-pdfs/
 .vscode/
 .DS_Store
 Thumbs.db
+
+
+# Ignore entire submission folder
+/submission/

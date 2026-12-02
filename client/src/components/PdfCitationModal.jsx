@@ -20,6 +20,7 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
   const [loadingDoc, setLoadingDoc] = useState(Boolean(citation?.documentId));
   const [loadError, setLoadError] = useState('');
   const [pageNumber, setPageNumber] = useState(citation?.pageNumber ?? 1);
+  const [pageInput, setPageInput] = useState(null);
   const [totalPages, setTotalPages] = useState(0);
   const [zoomMode, setZoomMode] = useState('fit');
   const [manualScale, setManualScale] = useState(1.2);
@@ -223,11 +224,10 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
         setShowPassage(true);
       }
 
-      const matchedIndices = findMatchingTextIndices(
-        textContent.items,
-        citationContent,
-        citationHint,
-      );
+      const hasHighlightQuery = Boolean(citationContent || citationHint);
+      const matchedIndices = hasHighlightQuery
+        ? findMatchingTextIndices(textContent.items, citationContent, citationHint)
+        : [];
 
       const boxes = [];
       for (const idx of matchedIndices) {
@@ -297,6 +297,25 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
     setZoomMode('fit');
   }
 
+  function handlePageChange(nextPage) {
+    if (totalPages < 1) return;
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    setPageInput(null);
+    setPageNumber(clamped);
+  }
+
+  function commitPageInput() {
+    if (pageInput === null || totalPages < 1) {
+      setPageInput(null);
+      return;
+    }
+    const parsed = Number.parseInt(pageInput.trim(), 10);
+    if (!Number.isNaN(parsed)) {
+      setPageNumber(Math.max(1, Math.min(totalPages, parsed)));
+    }
+    setPageInput(null);
+  }
+
   return (
     <div
       className="pdf-modal-backdrop"
@@ -335,7 +354,7 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
               )}
               {isScannedPage && (
                 <span className="pdf-highlight-status">
-                  Scanned page (OCR text in Supporting passage)
+                  {citationContent ? 'Scanned page (OCR text in Supporting passage)' : 'Scanned page'}
                 </span>
               )}
             </div>
@@ -348,19 +367,39 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
                 className="button button-quiet pdf-tool-btn"
                 aria-label="Previous page"
                 disabled={!pdfDoc || pageNumber <= 1 || renderingPage}
-                onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+                onClick={() => handlePageChange(pageNumber - 1)}
               >
                 ‹ Prev
               </button>
-              <span className="pdf-page-readout" aria-live="polite">
-                {totalPages > 0 ? `${pageNumber} / ${totalPages}` : '—'}
-              </span>
+              <form
+                className="pdf-page-jump"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  commitPageInput();
+                }}
+              >
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={Math.max(1, totalPages)}
+                  className="pdf-page-input"
+                  aria-label="Jump to page number"
+                  disabled={!pdfDoc || totalPages < 1 || renderingPage}
+                  value={pageInput ?? String(pageNumber)}
+                  onChange={(event) => setPageInput(event.target.value)}
+                  onBlur={commitPageInput}
+                />
+                <span className="pdf-page-readout" aria-live="polite">
+                  {totalPages > 0 ? `/ ${totalPages}` : '/ —'}
+                </span>
+              </form>
               <button
                 type="button"
                 className="button button-quiet pdf-tool-btn"
                 aria-label="Next page"
                 disabled={!pdfDoc || pageNumber >= totalPages || renderingPage}
-                onClick={() => setPageNumber((p) => Math.min(totalPages, p + 1))}
+                onClick={() => handlePageChange(pageNumber + 1)}
               >
                 Next ›
               </button>

@@ -29,6 +29,9 @@ services:
     restart: unless-stopped
     env_file:
       - ./pdf-service/.env
+    volumes:
+      - ./pdf-service/main.py:/app/main.py:ro
+      - ./pdf-service/tests:/app/tests:ro
     ports:
       - "127.0.0.1:8001:8000"
     healthcheck:

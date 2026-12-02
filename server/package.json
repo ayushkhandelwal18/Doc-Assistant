@@ -12,6 +12,8 @@
     "db:deploy": "prisma migrate deploy",
     "test:api": "node --test --test-concurrency=1",
     "evaluate:chat": "node scripts/evaluate-chat.js",
+    "evaluate:live": "node scripts/evaluate-chat.js --live",
+    "evaluate:validate": "node scripts/validate-evaluation-dataset.js",
     "worker": "node src/workers/document-worker.js"
   },
   "dependencies": {

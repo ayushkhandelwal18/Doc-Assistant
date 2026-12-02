@@ -342,6 +342,17 @@ export async function getDocumentVersions(request, response) {
   });
 }
 
+async function readStoredPdf(storageKey) {
+  try {
+    return await documentStorage.read(storageKey);
+  } catch (error) {
+    if (error?.code === 'ENOENT') {
+      throw new HttpError(404, 'PDF file could not be found in storage.');
+    }
+    throw error;
+  }
+}
+
 export async function downloadDocument(request, response) {
   const document = await prisma.document.findFirst({
     where: { id: request.params.documentId, ...documentAccessWhere(request.user) },
@@ -355,7 +366,7 @@ export async function downloadDocument(request, response) {
     throw new HttpError(409, 'This document does not have a processed active version yet.');
   }
 
-  const pdf = await documentStorage.read(document.activeVersion.storageKey);
+  const pdf = await readStoredPdf(document.activeVersion.storageKey);
   response
     .status(200)
     .set({
@@ -386,7 +397,7 @@ export async function viewDocumentPage(request, response) {
     throw new HttpError(404, 'Document page not found.');
   }
 
-  const pdf = await documentStorage.read(document.activeVersion.storageKey);
+  const pdf = await readStoredPdf(document.activeVersion.storageKey);
   response.removeHeader('X-Frame-Options');
   response
     .status(200)

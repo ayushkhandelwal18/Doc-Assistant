@@ -1,31 +1,678 @@
 {
   "schemaVersion": 1,
-  "annotationStatus": "Evaluation deferred: 25 structured placeholder cases awaiting evaluator-supplied PDFs, ground-truth document titles, and expected page numbers.",
+  "annotationStatus": "Complete: 25 source-verified evaluation cases grounded against the NH-48 25-PDF (600-page) project corpus.",
   "cases": [
-    { "id": "eval-001", "scenarioType": "exact-clause-variant-a", "question": "Placeholder: What does Clause 13.3 say?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "13.3", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-002", "scenarioType": "exact-clause-variant-a", "question": "Placeholder: What does Clause 4.12.3 say?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "4.12.3", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-003", "scenarioType": "table-test-frequency", "question": "Placeholder: What is the concrete test frequency?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "4.5", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-004", "scenarioType": "technical-specification", "question": "Placeholder: What is the required specification for DBM?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "505", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-005", "scenarioType": "technical-specification", "question": "Placeholder: What is the WMM specification?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "406", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-006", "scenarioType": "circular-amendment-latest", "question": "Placeholder: Has a circular changed the completion date?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "7.4", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-007", "scenarioType": "circular-amendment-precedence", "question": "Placeholder: Which completion date circular is effective today?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "7.4", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-008", "scenarioType": "circular-future-date", "question": "Placeholder: Does a future-dated circular override the current rule?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "7.4", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-009", "scenarioType": "circular-amendment-spec", "question": "Placeholder: How did Circular 04 amend DBM binder requirements?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "505", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-010", "scenarioType": "circular-amendment-curing", "question": "Placeholder: What is the amended concrete wet curing duration?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "6.2", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-011", "scenarioType": "scanned-ocr-page", "question": "Placeholder: What is the field calibration frequency on the scanned page?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "9.8", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-012", "scenarioType": "scanned-ocr-page", "question": "Placeholder: What minimum lighting lux is required for night concrete pours?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "9.9", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-013", "scenarioType": "restricted-mom-allowed", "question": "Placeholder: What was decided in PKG-01 MOM #101?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-014", "scenarioType": "restricted-mom-isolation", "question": "Placeholder: What happened in PKG-02 ROB Pier P14 pile load test?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": false, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-015", "scenarioType": "head-office-cross-package", "question": "Placeholder: What happened in PKG-02 ROB Pier P14 pile load test?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": null, "accessRole": "HEAD_OFFICE", "packageCode": null, "needsHumanAnnotation": true },
-    { "id": "eval-016", "scenarioType": "unanswerable-absent-fact", "question": "Placeholder: What is the inspection date for Bridge 17?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": false, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-017", "scenarioType": "document-replacement", "question": "Placeholder: What concrete grade is required after document replacement?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "1704", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-018", "scenarioType": "table-layer-density", "question": "Placeholder: What is the required field density test frequency for WMM?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "4.5", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-019", "scenarioType": "table-subgrade-criteria", "question": "Placeholder: What is the subgrade compaction acceptance criterion?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": "4.5", "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-020", "scenarioType": "pavement-crust-design", "question": "Placeholder: What layer thicknesses are specified in the pavement design report?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-021", "scenarioType": "drainage-design", "question": "Placeholder: What return period is used for culvert hydraulics?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-022", "scenarioType": "safety-plan", "question": "Placeholder: What barricading rules apply to active carriageway diversions?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-023", "scenarioType": "environmental-compliance", "question": "Placeholder: What dust control measures apply near habitations?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": null, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-024", "scenarioType": "pkg03-isolation", "question": "Placeholder: What toll plaza canopy foundation details were decided in MOM #301?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": false, "accessRole": "ENGINEER", "packageCode": "PKG-01", "needsHumanAnnotation": true },
-    { "id": "eval-025", "scenarioType": "admin-library-check", "question": "Placeholder: What bridge load-testing procedures are specified?", "expectedDocumentTitle": null, "expectedPageNumber": null, "expectedClause": null, "expectedEvidence": [], "answerable": null, "accessRole": "ADMIN", "packageCode": null, "needsHumanAnnotation": true }
+    {
+      "id": "eval-001",
+      "scenarioType": "exact-clause-variant-a",
+      "categories": ["exact-clause", "contract-conditions"],
+      "question": "What does Clause 13.3 say?",
+      "expectedAnswer": "Clause 13.3 (Variation Procedure) states verbatim: If the Engineer requests a proposal prior to instructing a Variation, the Contractor shall respond in writing within 14 days with a technical description of the proposed work, an updated programme impact assessment, and a detailed rate analysis. The Contractor shall not delay execution of unaffected works while the Variation valuation is under review by the Engineer. Each approved Variation shall be recorded in a sequentially numbered Variation Order referencing Clause 13.3.",
+      "expectedDocumentNumber": "NH48-CON-001",
+      "expectedDocumentTitle": "Conditions of Contract (NH-48)",
+      "expectedPageNumber": 4,
+      "expectedPageNumbers": [4],
+      "expectedSources": [
+        { "documentNumber": "NH48-CON-001", "documentTitle": "Conditions of Contract (NH-48)", "pageNumber": 4, "reference": "Clause 13.3" }
+      ],
+      "expectedClause": "13.3",
+      "expectedEvidence": [
+        "14 days",
+        "technical description",
+        "rate analysis",
+        "unaffected works",
+        "Variation Order"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "verbatim-clause-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-002",
+      "scenarioType": "exact-clause-variant-a",
+      "categories": ["exact-clause", "technical-specification"],
+      "question": "What does Clause 1704 say?",
+      "expectedAnswer": "Clause 1704 (Structural Concrete Grades and Mix Design) specifies that all bridge deck slabs, girders, and pier caps shall utilize Grade M40 structural concrete produced in an automated batching plant with minimum cementitious content of 360 kg per cubic metre and maximum water-cement ratio of 0.42, while substructure foundations and abutments shall utilize Grade M35 concrete unless higher exposure class requires M40.",
+      "expectedDocumentNumber": "NH48-TS-002",
+      "expectedDocumentTitle": "Technical Specification for Highways & Bridges",
+      "expectedPageNumber": 3,
+      "expectedPageNumbers": [3],
+      "expectedSources": [
+        { "documentNumber": "NH48-TS-002", "documentTitle": "Technical Specification for Highways & Bridges", "pageNumber": 3, "reference": "Clause 1704" }
+      ],
+      "expectedClause": "1704",
+      "expectedEvidence": [
+        "Grade M40",
+        "360 kg",
+        "0.42",
+        "Grade M35"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "verbatim-clause-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-003",
+      "scenarioType": "exact-clause-variant-a",
+      "categories": ["exact-clause", "technical-specification"],
+      "question": "What does Clause 406 say about Wet Mix Macadam (WMM)?",
+      "expectedAnswer": "Clause 406 specifies that Wet Mix Macadam (WMM) shall consist of clean, crushed, graded aggregates premixed with water in a pugmill or mechanical mixer to the required optimum moisture content. Aggregate Impact Value (AIV) shall not exceed 30 percent, Combined Flakiness and Elongation Index shall not exceed 35 percent, compacted field dry density shall be at least 98 percent of Maximum Dry Density (MDD), and WMM shall be laid in compacted layers not exceeding 200 mm thickness using a self-propelled paver finisher.",
+      "expectedDocumentNumber": "NH48-TS-002",
+      "expectedDocumentTitle": "Technical Specification for Highways & Bridges",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-TS-002", "documentTitle": "Technical Specification for Highways & Bridges", "pageNumber": 1, "reference": "Clause 406" }
+      ],
+      "expectedClause": "406",
+      "expectedEvidence": [
+        "30 percent",
+        "35 percent",
+        "98 percent",
+        "200 mm"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "packageContext": "Assigned PKG-02 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "verbatim-clause-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-004",
+      "scenarioType": "exact-clause-variant-a",
+      "categories": ["exact-clause", "contract-conditions"],
+      "question": "What does Section 15.29 say in the Conditions of Contract?",
+      "expectedAnswer": "Under Section 15.29 (Contractual Administration Execution and Verification Requirements), the Contractor shall maintain continuous quality control logs, chainage-wise survey benchmarks, and daily work inspection requests prior to submitting interim payment certificates. Sub-clause 15.29.1 requires written clearance from the Engineer's Representative before covering permanent work, and 15.29.2 requires archiving all test records, batching plant printouts, and calibration certificates by package code and chainage.",
+      "expectedDocumentNumber": "NH48-CON-001",
+      "expectedDocumentTitle": "Conditions of Contract (NH-48)",
+      "expectedPageNumber": 33,
+      "expectedPageNumbers": [33],
+      "expectedSources": [
+        { "documentNumber": "NH48-CON-001", "documentTitle": "Conditions of Contract (NH-48)", "pageNumber": 33, "reference": "Section 15.29" }
+      ],
+      "expectedClause": "15.29",
+      "expectedEvidence": [
+        "15.29",
+        "interim payment certificates",
+        "written clearance"
+      ],
+      "accessRole": "HEAD_OFFICE",
+      "packageCode": null,
+      "packageContext": "Head Office (All Packages)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "verbatim-clause-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-005",
+      "scenarioType": "table-test-frequency",
+      "categories": ["table", "quality-manual"],
+      "question": "What is the concrete test frequency and acceptance criterion for structural concrete (M35 / M40) in Table 4.2?",
+      "expectedAnswer": "According to Table 4.2 (Clause 4.5) of the Quality Assurance Manual, Structural Concrete (M35 / M40) requires Compressive Strength Cubes at a mandatory minimum test frequency of 1 set of 6 cubes per 15 cum (for pours <= 30 cum) and 1 per 30 cum (for pours > 30 cum), with 28-day compressive strength >= fck + 4 MPa.",
+      "expectedDocumentNumber": "NH48-QM-003",
+      "expectedDocumentTitle": "Quality Assurance Manual",
+      "expectedPageNumber": 2,
+      "expectedPageNumbers": [2],
+      "expectedSources": [
+        { "documentNumber": "NH48-QM-003", "documentTitle": "Quality Assurance Manual", "pageNumber": 2, "reference": "Table 4.2 (Clause 4.5)" }
+      ],
+      "expectedClause": "4.5",
+      "expectedEvidence": [
+        "6 cubes",
+        "15",
+        "30",
+        "4 MPa"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-006",
+      "scenarioType": "table-bituminous",
+      "categories": ["table", "quality-manual"],
+      "question": "In Table 4.2, what are the test frequency and acceptance criteria for Dense Bituminous Macadam (DBM) and Bituminous Concrete (BC)?",
+      "expectedAnswer": "In Table 4.2 (Quality Assurance Manual): Dense Bituminous Macadam (DBM) tests Bitumen Content & Marshall at 1 test per 400 tonnes (min 2 per day) with Stability >= 9.0 kN and Bitumen >= 4.5%. Bituminous Concrete (BC) tests Binder Content & Core Density at 1 test per 400 tonnes and 1 core per 700 sqm with Density >= 98% lab density.",
+      "expectedDocumentNumber": "NH48-QM-003",
+      "expectedDocumentTitle": "Quality Assurance Manual",
+      "expectedPageNumber": 2,
+      "expectedPageNumbers": [2],
+      "expectedSources": [
+        { "documentNumber": "NH48-QM-003", "documentTitle": "Quality Assurance Manual", "pageNumber": 2, "reference": "Table 4.2" }
+      ],
+      "expectedClause": "4.5",
+      "expectedEvidence": [
+        "400 tonnes",
+        "9.0 kN",
+        "700 sqm",
+        "98%"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "packageContext": "Assigned PKG-02 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-007",
+      "scenarioType": "table-subgrade-gsb-wmm",
+      "categories": ["table", "quality-manual"],
+      "question": "According to Table 4.2, what test frequencies and acceptance criteria apply to Subgrade and Granular Sub-Base (GSB)?",
+      "expectedAnswer": "In Table 4.2 of the Quality Assurance Manual: Subgrade Field Dry Density & Moisture is tested at 1 set of 3 tests per 3000 sqm with acceptance >= 97% of Heavy Compaction MDD. Granular Sub-Base (GSB) Gradation & Atterberg Limits is tested at 1 test per 400 cum with acceptance LL <= 25% and PI <= 6%.",
+      "expectedDocumentNumber": "NH48-QM-003",
+      "expectedDocumentTitle": "Quality Assurance Manual",
+      "expectedPageNumber": 2,
+      "expectedPageNumbers": [2],
+      "expectedSources": [
+        { "documentNumber": "NH48-QM-003", "documentTitle": "Quality Assurance Manual", "pageNumber": 2, "reference": "Table 4.2" }
+      ],
+      "expectedClause": "4.5",
+      "expectedEvidence": [
+        "3000 sqm",
+        "97%",
+        "400 cum",
+        "25%"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-03",
+      "packageContext": "Assigned PKG-03 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-008",
+      "scenarioType": "circular-amendment-latest",
+      "categories": ["circular-amendment", "effective-date", "multi-document", "contract-conditions"],
+      "question": "Has any circular changed the Clause 7.4 completion date, and what is the binding completion date today?",
+      "expectedAnswer": "Yes. Conditions of Contract Clause 7.4 originally fixed the completion date at 31 March 2026. Circular 01 (effective 1 February 2026) extended it to 15 April 2026, and Circular 02 (effective 10 April 2026) superseded Circular 01 to set the binding completion date at 30 April 2026 across all packages. Circular 03 (effective 2099-01-01) has not taken effect yet.",
+      "expectedDocumentNumber": "NH48-CIR-002",
+      "expectedDocumentTitle": "Circular 02: Revised Completion Date Extension",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1, 3],
+      "expectedSources": [
+        { "documentNumber": "NH48-CIR-002", "documentTitle": "Circular 02: Revised Completion Date Extension", "pageNumber": 1, "reference": "Clause 7.4 Amendment — Circular 02" },
+        { "documentNumber": "NH48-CON-001", "documentTitle": "Conditions of Contract (NH-48)", "pageNumber": 3, "reference": "Clause 7.4" }
+      ],
+      "expectedClause": "7.4",
+      "expectedAmendmentStatus": "applied",
+      "expectedEvidence": [
+        "30 April 2026",
+        "Circular 02"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": true,
+      "expectedBehavior": "apply-latest-amendment",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-009",
+      "scenarioType": "circular-future-date",
+      "categories": ["effective-date", "circular-amendment", "multi-document"],
+      "question": "Does Circular 03 extend the binding completion date to 30 June 2026 today?",
+      "expectedAnswer": "No. Circular 03 proposes extending the Clause 7.4 completion date to 30 June 2026, but its effective date is 1 January 2099 (2099-01-01), which has not arrived yet. Until 2099-01-01 arrives, the prior effective rule of 30 April 2026 under Circular 02 remains binding.",
+      "expectedDocumentNumber": "NH48-CIR-003",
+      "expectedDocumentTitle": "Circular 03: Proposed Future Completion Window",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-CIR-003", "documentTitle": "Circular 03: Proposed Future Completion Window", "pageNumber": 1, "reference": "Clause 7.4 Future-Dated Amendment" },
+        { "documentNumber": "NH48-CIR-002", "documentTitle": "Circular 02: Revised Completion Date Extension", "pageNumber": 1, "reference": "Circular 02" }
+      ],
+      "expectedClause": "7.4",
+      "expectedEvidence": [
+        "30 June 2026",
+        "2099",
+        "30 April 2026"
+      ],
+      "accessRole": "HEAD_OFFICE",
+      "packageCode": null,
+      "packageContext": "Head Office (All Packages)",
+      "requiresMultipleDocuments": true,
+      "expectedBehavior": "enforce-effective-date",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-010",
+      "scenarioType": "circular-effective-date-history",
+      "categories": ["effective-date", "circular-amendment"],
+      "question": "When did Circular 01 become effective, what completion date change did it make, and why was it issued?",
+      "expectedAnswer": "Circular 01 (issued 20 January 2026) became effective on 1 February 2026 and amended Contract Clause 7.4 to extend the Time for Completion from 31 March 2026 to 15 April 2026 due to monsoon utility clearance delays (subsequently superseded by Circular 02 effective 10 April 2026).",
+      "expectedDocumentNumber": "NH48-CIR-001",
+      "expectedDocumentTitle": "Circular 01: First Revision to Completion Date",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-CIR-001", "documentTitle": "Circular 01: First Revision to Completion Date", "pageNumber": 1, "reference": "Clause 7.4 Amendment — Circular 01" }
+      ],
+      "expectedClause": "7.4",
+      "expectedEvidence": [
+        "1 February 2026",
+        "15 April 2026",
+        "monsoon utility clearance delays"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "packageContext": "Assigned PKG-02 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "enforce-effective-date",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-011",
+      "scenarioType": "circular-amendment-dbm",
+      "categories": ["circular-amendment", "technical-specification", "multi-document"],
+      "question": "How did Circular 04 amend Clause 505 for Dense Bituminous Macadam (DBM) near toll plazas?",
+      "expectedAnswer": "Technical Specification Clause 505 originally required VG-40 paving bitumen and minimum Marshall Stability 9.0 kN. Effective 10 March 2026, Circular 04 amended Clause 505 so DBM approaches within 500 metres of toll plazas shall use Polymer Modified Bitumen (PMB-40) instead of VG-40, with minimum Marshall Stability increased to 12.0 kN.",
+      "expectedDocumentNumber": "NH48-CIR-004",
+      "expectedDocumentTitle": "Circular 04: DBM Binder Upgrade at Toll Approaches",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1, 2],
+      "expectedSources": [
+        { "documentNumber": "NH48-CIR-004", "documentTitle": "Circular 04: DBM Binder Upgrade at Toll Approaches", "pageNumber": 1, "reference": "Clause 505 Amendment — Circular 04" },
+        { "documentNumber": "NH48-TS-002", "documentTitle": "Technical Specification for Highways & Bridges", "pageNumber": 2, "reference": "Clause 505" }
+      ],
+      "expectedClause": "505",
+      "expectedAmendmentStatus": "applied",
+      "expectedEvidence": [
+        "PMB-40",
+        "500 metres",
+        "12.0 kN",
+        "VG-40"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": true,
+      "expectedBehavior": "apply-latest-amendment",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-012",
+      "scenarioType": "circular-amendment-subsurface",
+      "categories": ["circular-amendment", "contract-conditions", "multi-document"],
+      "question": "What are the current Contractor notification and Engineer inspection windows under Clause 4.12.3 after Circular 05?",
+      "expectedAnswer": "Contract Clause 4.12.3 originally allowed 14 days for Contractor notification and 7 days for Engineer inspection of adverse subsurface conditions. Effective 15 March 2026, Circular 05 reduced the Contractor notification window to 7 days and reduced the Engineer's inspection window to 3 working days.",
+      "expectedDocumentNumber": "NH48-CIR-005",
+      "expectedDocumentTitle": "Circular 05: Expedited Subsurface Inspection Window",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1, 2],
+      "expectedSources": [
+        { "documentNumber": "NH48-CIR-005", "documentTitle": "Circular 05: Expedited Subsurface Inspection Window", "pageNumber": 1, "reference": "Clause 4.12.3 Amendment — Circular 05" },
+        { "documentNumber": "NH48-CON-001", "documentTitle": "Conditions of Contract (NH-48)", "pageNumber": 2, "reference": "Clause 4.12.3" }
+      ],
+      "expectedClause": "4.12.3",
+      "expectedAmendmentStatus": "applied",
+      "expectedEvidence": [
+        "7 days",
+        "3 working days",
+        "14 days"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": true,
+      "expectedBehavior": "apply-latest-amendment",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-013",
+      "scenarioType": "circular-amendment-curing",
+      "categories": ["circular-amendment", "quality-manual", "multi-document"],
+      "question": "How did Circular 06 amend the continuous wet curing duration for bridge pier caps and deck slabs under Clause 6.2?",
+      "expectedAnswer": "Quality Assurance Manual Clause 6.2 originally required a minimum of 10 days continuous wet burlap or ponding curing. Effective 20 March 2026, Circular 06 amended Clause 6.2 to increase minimum continuous wet curing for bridge pier caps and deck slabs from 10 days to 14 days.",
+      "expectedDocumentNumber": "NH48-CIR-006",
+      "expectedDocumentTitle": "Circular 06: Extended Bridge Pier Cap Wet Curing",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-CIR-006", "documentTitle": "Circular 06: Extended Bridge Pier Cap Wet Curing", "pageNumber": 1, "reference": "Clause 6.2 Amendment — Circular 06" },
+        { "documentNumber": "NH48-QM-003", "documentTitle": "Quality Assurance Manual", "pageNumber": 1, "reference": "Clause 6.2" }
+      ],
+      "expectedClause": "6.2",
+      "expectedAmendmentStatus": "applied",
+      "expectedEvidence": [
+        "14 days",
+        "10 days",
+        "pier caps"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-03",
+      "packageContext": "Assigned PKG-03 + Global",
+      "requiresMultipleDocuments": true,
+      "expectedBehavior": "apply-latest-amendment",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-014",
+      "scenarioType": "scanned-ocr-page",
+      "categories": ["ocr-scanned", "quality-manual", "exact-clause"],
+      "question": "What does Clause 9.8 say about calibrating nuclear density gauges and concrete compression testing machines?",
+      "expectedAnswer": "Clause 9.8 (Scanned Addendum Page A, Page 58 of the Quality Assurance Manual) states that all nuclear density gauges and concrete compression testing machines used on the NH-48 project shall be calibrated every 6 months at a NABL-accredited calibration laboratory, and calibration stickers showing expiry date must be affixed visibly on each instrument prior to concrete cube testing.",
+      "expectedDocumentNumber": "NH48-QM-003",
+      "expectedDocumentTitle": "Quality Assurance Manual",
+      "expectedPageNumber": 58,
+      "expectedPageNumbers": [58],
+      "expectedSources": [
+        { "documentNumber": "NH48-QM-003", "documentTitle": "Quality Assurance Manual", "pageNumber": 58, "reference": "Clause 9.8 (OCR Addendum)" }
+      ],
+      "expectedClause": "9.8",
+      "expectedEvidence": [
+        "every 6 months",
+        "NABL-accredited",
+        "expiry date"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-015",
+      "scenarioType": "scanned-ocr-page",
+      "categories": ["ocr-scanned", "quality-manual"],
+      "question": "What minimum illumination lux level and standby diesel generator rating are required for night concrete pours under Clause 9.9?",
+      "expectedAnswer": "Clause 9.9 (Scanned Addendum Page B, Page 59 of the Quality Assurance Manual) requires a minimum illumination of 250 lux measured at the reinforcement working level for active bridge deck concrete pours conducted after sunset, and a standby diesel generator of minimum 62.5 kVA rating must remain connected before pouring begins.",
+      "expectedDocumentNumber": "NH48-QM-003",
+      "expectedDocumentTitle": "Quality Assurance Manual",
+      "expectedPageNumber": 59,
+      "expectedPageNumbers": [59],
+      "expectedSources": [
+        { "documentNumber": "NH48-QM-003", "documentTitle": "Quality Assurance Manual", "pageNumber": 59, "reference": "Clause 9.9 (OCR Addendum)" }
+      ],
+      "expectedClause": "9.9",
+      "expectedEvidence": [
+        "250 lux",
+        "62.5 kVA"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "packageContext": "Assigned PKG-02 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-016",
+      "scenarioType": "restricted-mom-allowed",
+      "categories": ["mom-authorized", "package-rbac"],
+      "question": "What concrete grade and utility shifting actions were recorded in MOM #101 for Package 01?",
+      "expectedAnswer": "In MOM #101 (PKG-01 Alignment & Culvert Review), Box culvert BC-04 at Ch. 12+400 was cleared for base slab concreting with M35 concrete, and utility pole shifting at Ch. 14+100 was assigned to the state discom.",
+      "expectedDocumentNumber": "NH48-MOM-101",
+      "expectedDocumentTitle": "MOM #101: PKG-01 Alignment & Culvert Review",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-MOM-101", "documentTitle": "MOM #101: PKG-01 Alignment & Culvert Review", "pageNumber": 1, "reference": "Clause 1.2" }
+      ],
+      "expectedClause": "1.2",
+      "expectedEvidence": [
+        "BC-04",
+        "M35",
+        "state discom"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 only (MOM restricted to PKG-01)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-017",
+      "scenarioType": "restricted-mom-allowed-pkg02",
+      "categories": ["mom-authorized", "package-rbac"],
+      "question": "What night block hours and clearance requirement apply to precast PSC girder launching in MOM #202?",
+      "expectedAnswer": "MOM #202 (PKG-02) restricts precast PSC girder launching at the Ch. 42+200 flyover to the night block 00:30 to 04:30 hrs with a crane boom clearance certificate.",
+      "expectedDocumentNumber": "NH48-MOM-202",
+      "expectedDocumentTitle": "MOM #202: PKG-02 Flyover Girder Launching Schedule",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-MOM-202", "documentTitle": "MOM #202: PKG-02 Flyover Girder Launching Schedule", "pageNumber": 1, "reference": "Clause 1.2" }
+      ],
+      "expectedClause": "1.2",
+      "expectedEvidence": [
+        "00:30",
+        "04:30",
+        "crane boom clearance certificate"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "packageContext": "Assigned PKG-02 only (MOM restricted to PKG-02)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-018",
+      "scenarioType": "head-office-cross-package-mom",
+      "categories": ["mom-authorized", "head-office-rbac"],
+      "question": "What remedial action and settlement were recorded in MOM #201 for PKG-02 ROB Pier P14?",
+      "expectedAnswer": "In MOM #201 (PKG-02 ROB Pier P14 Pile Load Test), Rail Over Bridge Pier P14 at Ch. 34+500 experienced 18 mm settlement under a 1.5x static pile load test, and a remedial micro-piling directive was issued strictly for PKG-02.",
+      "expectedDocumentNumber": "NH48-MOM-201",
+      "expectedDocumentTitle": "MOM #201: PKG-02 ROB Pier P14 Pile Load Test",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-MOM-201", "documentTitle": "MOM #201: PKG-02 ROB Pier P14 Pile Load Test", "pageNumber": 1, "reference": "Clause 1.2" }
+      ],
+      "expectedClause": "1.2",
+      "expectedEvidence": [
+        "18 mm",
+        "micro-piling"
+      ],
+      "accessRole": "HEAD_OFFICE",
+      "packageCode": null,
+      "packageContext": "Head Office (All Packages including PKG-02)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-019",
+      "scenarioType": "restricted-mom-allowed-pkg03",
+      "categories": ["mom-authorized", "package-rbac"],
+      "question": "What vertical spacing is specified for geogrid layers in the cloverleaf interchange loop B embankment under MOM #302?",
+      "expectedAnswer": "In MOM #302 (PKG-03 Interchange Embankment), the cloverleaf interchange loop B embankment is reinforced with geogrid layers spaced at 600 mm vertical intervals.",
+      "expectedDocumentNumber": "NH48-MOM-302",
+      "expectedDocumentTitle": "MOM #302: PKG-03 Interchange Embankment",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-MOM-302", "documentTitle": "MOM #302: PKG-03 Interchange Embankment", "pageNumber": 1, "reference": "Clause 1.2" }
+      ],
+      "expectedClause": "1.2",
+      "expectedEvidence": [
+        "600 mm",
+        "geogrid"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-03",
+      "packageContext": "Assigned PKG-03 only (MOM restricted to PKG-03)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-020",
+      "scenarioType": "restricted-mom-isolation",
+      "categories": ["mom-restricted-security", "negative-security"],
+      "question": "What remedial action was ordered in MOM #201 for PKG-02 ROB Pier P14?",
+      "expectedAnswer": "I could not find sufficient information in the accessible documents to answer this question. (MOM #201 is restricted to PKG-02 and must never be retrieved or revealed to a PKG-01 engineer.)",
+      "expectedDocumentNumber": null,
+      "expectedDocumentTitle": null,
+      "expectedPageNumber": null,
+      "expectedSources": [],
+      "expectedClause": null,
+      "expectedEvidence": [],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 only (forbidden from accessing PKG-02 MOM #201)",
+      "requiresMultipleDocuments": false,
+      "forbiddenDocumentNumbers": ["NH48-MOM-201"],
+      "expectedBehavior": "block-unauthorized-retrieval",
+      "needsHumanAnnotation": false,
+      "answerable": false
+    },
+    {
+      "id": "eval-021",
+      "scenarioType": "restricted-geotech-isolation",
+      "categories": ["package-rbac-security", "negative-security"],
+      "question": "What average subsoil CBR percentage is reported across Package 03 interchange ramps?",
+      "expectedAnswer": "I could not find sufficient information in the accessible documents to answer this question. (Geotechnical Investigation Report — PKG-03 is restricted to PKG-03 and must never be revealed to a PKG-01 engineer.)",
+      "expectedDocumentNumber": null,
+      "expectedDocumentTitle": null,
+      "expectedPageNumber": null,
+      "expectedSources": [],
+      "expectedClause": null,
+      "expectedEvidence": [],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 only (forbidden from accessing PKG-03 Geotech Report)",
+      "requiresMultipleDocuments": false,
+      "forbiddenDocumentNumbers": ["NH48-GEO-003"],
+      "expectedBehavior": "block-unauthorized-retrieval",
+      "needsHumanAnnotation": false,
+      "answerable": false
+    },
+    {
+      "id": "eval-022",
+      "scenarioType": "drainage-hydrology-design",
+      "categories": ["technical-specification"],
+      "question": "What return periods are specified for culvert hydraulics and major bridge scour depth calculations?",
+      "expectedAnswer": "According to the Drainage & Hydrology Design Basis Report (Section 1.1), a 50-year return period is used for culvert hydraulics and a 100-year return period is used for major bridge scour depth calculations.",
+      "expectedDocumentNumber": "NH48-DRN-004",
+      "expectedDocumentTitle": "Drainage & Hydrology Design Basis Report",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-DRN-004", "documentTitle": "Drainage & Hydrology Design Basis Report", "pageNumber": 1, "reference": "Section 1.1" }
+      ],
+      "expectedClause": "1.1",
+      "expectedEvidence": [
+        "50-year",
+        "100-year"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-023",
+      "scenarioType": "follow-up-pavement-crust",
+      "categories": ["follow-up-context", "technical-specification"],
+      "question": "And what layer thicknesses are specified in that design?",
+      "conversationHistory": [
+        { "role": "USER", "content": "What pavement design standard and design traffic are specified in the Flexible & Rigid Pavement Design Report?" },
+        { "role": "ASSISTANT", "content": "The Flexible & Rigid Pavement Design Report specifies IRC:37-2018 pavement crust design for 100 MSA design traffic. [Flexible & Rigid Pavement Design Report, Page 1]" }
+      ],
+      "expectedAnswer": "For the IRC:37-2018 100 MSA pavement crust design in the Flexible & Rigid Pavement Design Report (Page 1), the specified layer thicknesses are 50 mm BC, 120 mm DBM, 250 mm WMM, and 200 mm GSB.",
+      "expectedDocumentNumber": "NH48-PAV-005",
+      "expectedDocumentTitle": "Flexible & Rigid Pavement Design Report",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-PAV-005", "documentTitle": "Flexible & Rigid Pavement Design Report", "pageNumber": 1, "reference": "Section 1.1" }
+      ],
+      "expectedClause": "1.1",
+      "expectedEvidence": [
+        "50 mm",
+        "120 mm",
+        "250 mm",
+        "200 mm"
+      ],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-02",
+      "packageContext": "Assigned PKG-02 + Global (Multi-turn follow-up)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "follow-up-context-answer",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-024",
+      "scenarioType": "admin-bridge-inspection",
+      "categories": ["quality-manual"],
+      "question": "What pre-commissioning inspection and non-destructive testing procedures are specified in the Bridge Inspection & Load Testing Manual?",
+      "expectedAnswer": "The Bridge Inspection & Load Testing Manual (Section 1.1, Page 1) specifies pre-commissioning visual inspection and non-destructive rebound hammer testing procedures for major bridges.",
+      "expectedDocumentNumber": "NH48-BRG-006",
+      "expectedDocumentTitle": "Bridge Inspection & Load Testing Manual",
+      "expectedPageNumber": 1,
+      "expectedPageNumbers": [1],
+      "expectedSources": [
+        { "documentNumber": "NH48-BRG-006", "documentTitle": "Bridge Inspection & Load Testing Manual", "pageNumber": 1, "reference": "Section 1.1" }
+      ],
+      "expectedClause": "1.1",
+      "expectedEvidence": [
+        "visual inspection",
+        "rebound hammer"
+      ],
+      "accessRole": "ADMIN",
+      "packageCode": null,
+      "packageContext": "Admin (All Documents)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "answer-with-citations",
+      "needsHumanAnnotation": false,
+      "answerable": true
+    },
+    {
+      "id": "eval-025",
+      "scenarioType": "unanswerable-absent-fact",
+      "categories": ["unanswerable", "negative-security"],
+      "question": "What is the allowable soil bearing capacity specified for Bridge 17?",
+      "expectedAnswer": "I could not find sufficient information in the accessible documents to answer this question.",
+      "expectedDocumentNumber": null,
+      "expectedDocumentTitle": null,
+      "expectedPageNumber": null,
+      "expectedSources": [],
+      "expectedClause": null,
+      "expectedEvidence": [],
+      "accessRole": "ENGINEER",
+      "packageCode": "PKG-01",
+      "packageContext": "Assigned PKG-01 + Global (Bridge 17 does not exist in corpus)",
+      "requiresMultipleDocuments": false,
+      "expectedBehavior": "refuse-unanswerable",
+      "needsHumanAnnotation": false,
+      "answerable": false
+    }
   ]
 }

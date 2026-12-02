@@ -1,8 +1,77 @@
+import { useState } from 'react';
+import PdfCitationModal from '../components/PdfCitationModal.jsx';
 import { useApiResource } from '../hooks/useApiResource.js';
+
+function DocumentPdfIcon() {
+  return (
+    <svg
+      className="document-row-icon"
+      viewBox="0 0 20 20"
+      width="18"
+      height="18"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M5.5 2.75h6.1l3.65 3.65v10.85a1 1 0 0 1-1 1h-8.75a1 1 0 0 1-1-1V3.75a1 1 0 0 1 1-1Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11.5 2.9v3.6h3.6M7.25 10.5h5.5M7.25 13.5h4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export default function DocumentsPage() {
   const { data, loading, error } = useApiResource('/documents');
+  const [activeDocument, setActiveDocument] = useState(null);
+  const [viewerError, setViewerError] = useState('');
   const documents = data?.documents ?? [];
+
+  function handleOpenDocument(document) {
+    if (document.status !== 'READY') {
+      setActiveDocument({
+        documentTitle: document.title,
+        pageNumber: 1,
+        isDummyContent: Boolean(document.isDummyContent),
+        isEvaluationFixture: Boolean(document.isEvaluationFixture),
+      });
+      setViewerError(
+        `Unable to open "${document.title}" while document status is ${document.status}.`,
+      );
+      return;
+    }
+
+    setViewerError('');
+    setActiveDocument({
+      documentId: document.id,
+      documentTitle: document.title,
+      pageNumber: 1,
+      pageStart: 1,
+      pageEnd: 1,
+      isDummyContent: Boolean(document.isDummyContent),
+      isEvaluationFixture: Boolean(document.isEvaluationFixture),
+    });
+  }
+
+  function handleCloseViewer() {
+    setActiveDocument(null);
+    setViewerError('');
+  }
+
+  function handleRowClick(event, document) {
+    if (event.target.closest('button, a, input, select, textarea, [role="button"]')) {
+      return;
+    }
+    handleOpenDocument(document);
+  }
 
   return (
     <div className="page-stack">
@@ -10,7 +79,7 @@ export default function DocumentsPage() {
         <div>
           <p className="eyebrow">PROJECT LIBRARY</p>
           <h1>Documents</h1>
-          <p>Only documents allowed by your role and package assignments are shown.</p>
+          <p>Only documents allowed by your role and package assignments are shown. Click any document to preview its PDF.</p>
         </div>
         <span className="count-chip">{documents.length} {documents.length === 1 ? 'document' : 'documents'}</span>
       </section>
@@ -39,10 +108,22 @@ export default function DocumentsPage() {
               </thead>
               <tbody>
                 {documents.map((document) => (
-                  <tr key={document.id}>
+                  <tr
+                    key={document.id}
+                    className="document-row-clickable"
+                    onClick={(event) => handleRowClick(event, document)}
+                  >
                     <td>
                       <div className="document-title-cell">
-                        <strong>{document.title}</strong>
+                        <button
+                          type="button"
+                          className="document-name-button"
+                          aria-label={`Open PDF for ${document.title}`}
+                          onClick={() => handleOpenDocument(document)}
+                        >
+                          <DocumentPdfIcon />
+                          <span className="document-name-text">{document.title}</span>
+                        </button>
                         {document.isEvaluationFixture && (
                           <span className="status-tag status-evaluation">Evaluation fixture</span>
                         )}
@@ -62,6 +143,12 @@ export default function DocumentsPage() {
           </div>
         )}
       </section>
+
+      <PdfCitationModal
+        citation={activeDocument}
+        viewerError={viewerError}
+        onClose={handleCloseViewer}
+      />
     </div>
   );
 }
