@@ -1,11 +1,84 @@
 import { config } from '../config/env.js';
 import { providerErrorCode, withProviderDiagnostics } from '../utils/chat-diagnostics.js';
 import { HttpError } from '../utils/http-error.js';
+import { logSafeFailure, redactSecrets } from '../utils/safe-diagnostics.js';
 
 const maxAttempts = 5;
 
 function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function classifyNetworkFailure(error, code) {
+  const normalizedCode = String(code ?? '').toUpperCase();
+  if (normalizedCode === 'UND_ERR_CONNECT_TIMEOUT' || normalizedCode === 'ETIMEDOUT') {
+    return 'connect-timeout';
+  }
+  if (error?.name === 'TimeoutError' || error?.name === 'AbortError' || normalizedCode === 'ABORT_ERR') {
+    return 'request-timeout';
+  }
+  if (normalizedCode.includes('TLS') || normalizedCode.includes('CERT') || normalizedCode.includes('SSL')) {
+    return 'tls-error';
+  }
+  return 'network-error';
+}
+
+function extractNetworkDetail(error, { model, dimensions, attempt, extraSecrets = [] }) {
+  const cause = error?.cause ?? error;
+  const code = error?.cause?.code ?? error?.code ?? (error?.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK_ERROR');
+  return {
+    category: classifyNetworkFailure(error, code),
+    model,
+    dimensions,
+    attempt: attempt + 1,
+    maxAttempts,
+    causeName: cause?.name ?? error?.name ?? null,
+    causeCode: code,
+    causeErrno: cause?.errno ?? null,
+    causeSyscall: cause?.syscall ?? null,
+    causeAddress: cause?.address ?? null,
+    causePort: cause?.port ?? null,
+    causeMessage: redactSecrets(cause?.message ?? error?.message ?? '', extraSecrets),
+    causeErrors: Array.isArray(cause?.errors)
+      ? cause.errors.slice(0, 5).map((entry) => ({
+        code: entry?.code ?? null,
+        address: entry?.address ?? null,
+        port: entry?.port ?? null,
+        message: redactSecrets(entry?.message ?? '', extraSecrets),
+      }))
+      : null,
+  };
+}
+
+function classifyHttpFailure(status, payload) {
+  const errorStatus = String(payload?.error?.status ?? '').toUpperCase();
+  if (status === 429) {
+    return errorStatus === 'RESOURCE_EXHAUSTED' ? 'quota-exhausted' : 'rate-limited';
+  }
+  if (status === 401 || status === 403) return 'auth-permission-error';
+  if (status === 400 || status === 404) return 'invalid-request';
+  if (status === 503) return 'service-unavailable';
+  if (status >= 500) return 'server-error';
+  return 'http-error';
+}
+
+function extractHttpDetail(response, payload, rawBody, { model, dimensions, attempt, extraSecrets = [] }) {
+  const details = Array.isArray(payload?.error?.details) ? payload.error.details : [];
+  const quotaViolation = details.find((item) => Array.isArray(item?.violations))?.violations?.[0] ?? null;
+  const retryInfo = details.find((item) => typeof item?.retryDelay === 'string') ?? null;
+  return {
+    category: classifyHttpFailure(response.status, payload),
+    model,
+    dimensions,
+    attempt: attempt + 1,
+    maxAttempts,
+    providerMessage: redactSecrets(payload?.error?.message ?? rawBody ?? '', extraSecrets),
+    quotaMetric: quotaViolation?.quotaMetric ?? null,
+    quotaId: quotaViolation?.quotaId ?? null,
+    quotaValue: quotaViolation?.quotaValue ?? null,
+    retryDelay: retryInfo?.retryDelay ?? null,
+    retryAfterHeader: response.headers?.get('retry-after') ?? null,
+  };
 }
 
 function parseGoogleRetryMilliseconds(payload) {
@@ -37,6 +110,7 @@ export async function createEmbedding(text, {
   model = config.geminiEmbeddingModel,
   dimensions = config.geminiEmbeddingDimensions,
   fetchImpl = fetch,
+  delay = wait,
 } = {}) {
   if (!apiKey) {
     throw withProviderDiagnostics(
@@ -72,33 +146,69 @@ export async function createEmbedding(text, {
         },
       );
     } catch (error) {
+      const detail = extractNetworkDetail(error, {
+        model,
+        dimensions,
+        attempt,
+        extraSecrets: [apiKey],
+      });
+      const willRetry = attempt + 1 < maxAttempts;
       lastError = withProviderDiagnostics(
         new HttpError(503, 'Gemini embedding request failed before a response was received.'),
         'gemini',
-        { code: error?.cause?.code ?? error?.code ?? 'NETWORK_ERROR' },
+        {
+          code: detail.causeCode,
+          detail,
+          cause: error,
+        },
       );
-      if (attempt + 1 < maxAttempts) await wait(retryDelay(null, attempt));
+      logSafeFailure({
+        event: 'gemini.embedding.request.failed',
+        stage: willRetry ? 'retrying' : 'failed',
+        error: lastError,
+        extraSecrets: [apiKey],
+      });
+      if (willRetry) await delay(retryDelay(null, attempt));
       continue;
     }
 
     if (!response.ok) {
-      let payload;
+      let rawBody = '';
+      let payload = null;
       try {
-        payload = await response.json();
+        rawBody = await response.text();
+        payload = rawBody ? JSON.parse(rawBody) : null;
       } catch {
         payload = null;
       }
+      const detail = extractHttpDetail(response, payload, rawBody, {
+        model,
+        dimensions,
+        attempt,
+        extraSecrets: [apiKey],
+      });
+      const willRetry = (response.status === 429 || response.status >= 500) && attempt + 1 < maxAttempts;
       const error = withProviderDiagnostics(
         new HttpError(
           response.status === 429 || response.status >= 500 ? 503 : 502,
           `Gemini embedding request failed (HTTP ${response.status}).`,
         ),
         'gemini',
-        { status: response.status, code: providerErrorCode(payload) },
+        {
+          status: response.status,
+          code: providerErrorCode(payload) ?? detail.category.toUpperCase(),
+          detail,
+        },
       );
-      if ((response.status === 429 || response.status >= 500) && attempt + 1 < maxAttempts) {
+      logSafeFailure({
+        event: 'gemini.embedding.http.failed',
+        stage: willRetry ? 'retrying' : 'failed',
+        error,
+        extraSecrets: [apiKey],
+      });
+      if (willRetry) {
         lastError = error;
-        await wait(retryDelay(response, attempt, payload));
+        await delay(retryDelay(response, attempt, payload));
         continue;
       }
       throw error;

@@ -155,7 +155,30 @@ export async function processDocumentJob(jobId, {
 
     let points = [];
     for (const chunk of storedChunks) {
-      const vector = await embed(chunk.content, { title: document.title });
+      let vector;
+      try {
+        vector = await embed(chunk.content, { title: document.title });
+      } catch (error) {
+        if (error && typeof error === 'object') {
+          error.providerDetail = {
+            ...(error.providerDetail && typeof error.providerDetail === 'object' ? error.providerDetail : {}),
+            documentId: document.id,
+            documentVersionId: documentVersion.id,
+            chunkId: chunk.id,
+            chunkIndex: chunk.chunkIndex,
+            totalChunks: storedChunks.length,
+            pageStart: chunk.pageStart,
+            pageEnd: chunk.pageEnd,
+          };
+        }
+        logSafeFailure({
+          event: 'document.embedding.chunk.failed',
+          resourceId: documentVersion.id,
+          stage: 'embedding-indexing',
+          error,
+        });
+        throw error;
+      }
       points.push({
         id: chunk.vectorId,
         vector,

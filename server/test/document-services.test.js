@@ -11,6 +11,7 @@ import {
 } from '../src/services/document-storage.service.js';
 import { createEmbedding } from '../src/services/gemini-embeddings.service.js';
 import { QdrantService } from '../src/services/qdrant.service.js';
+import { buildSafeFailureRecord, redactSecrets } from '../src/utils/safe-diagnostics.js';
 
 test('engineer vector retrieval uses only assigned/global active document versions', async () => {
   let query;
@@ -361,5 +362,101 @@ test('BackblazeB2Storage uses private S3 operations, maps 404 to ENOENT, and pre
     assert.equal(loaded.toString(), samplePdf.toString());
   } finally {
     await rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('buildSafeFailureRecord redacts API keys and preserves structured provider error details', () => {
+  const fakeKey = 'AQ.Ab8RN6SuperSecretKeyValue1234567890';
+  const rawMessage = `Request failed for https://example.test/v1beta?key=${fakeKey} with Bearer secretTokenXYZ and postgres://user:pass@db.example.com:5432/app`;
+  const redacted = redactSecrets(rawMessage, [fakeKey]);
+  assert.ok(!redacted.includes(fakeKey));
+  assert.ok(!redacted.includes('secretTokenXYZ'));
+  assert.ok(!redacted.includes('user:pass'));
+
+  const error = Object.assign(new Error('Provider error'), {
+    status: 503,
+    provider: 'gemini',
+    providerStatus: 429,
+    providerCode: 'RESOURCE_EXHAUSTED',
+    providerDetail: {
+      category: 'quota-exhausted',
+      providerMessage: `Quota exceeded for key ${fakeKey}`,
+      quotaMetric: 'generativelanguage.googleapis.com/embed_content_free_tier_requests',
+      retryDelay: '56287s',
+    },
+  });
+  const record = buildSafeFailureRecord({
+    event: 'gemini.embedding.http.failed',
+    stage: 'failed',
+    error,
+    extraSecrets: [fakeKey],
+  });
+  const serialized = JSON.stringify(record);
+  assert.ok(!serialized.includes(fakeKey));
+  assert.equal(record.providerStatus, 429);
+  assert.equal(record.providerCode, 'RESOURCE_EXHAUSTED');
+  assert.equal(record.providerDetail.category, 'quota-exhausted');
+  assert.equal(record.providerDetail.retryDelay, '56287s');
+});
+
+test('createEmbedding captures connect timeouts and HTTP error bodies while redacting secrets', async () => {
+  const fakeSecret = 'AIzaSyTestSecretKeyValue1234567890123';
+  const originalConsoleError = console.error;
+  const loggedLines = [];
+  console.error = (line) => loggedLines.push(String(line));
+  try {
+    await assert.rejects(
+      createEmbedding('timeout probe', {
+        apiKey: fakeSecret,
+        delay: async () => {},
+        fetchImpl: async () => {
+          const networkError = new TypeError('fetch failed');
+          networkError.cause = Object.assign(new Error('Connect Timeout Error'), {
+            name: 'ConnectTimeoutError',
+            code: 'UND_ERR_CONNECT_TIMEOUT',
+            address: '2001:4860:4840:400::',
+            port: 443,
+          });
+          throw networkError;
+        },
+      }),
+      (err) => {
+        assert.equal(err.status, 503);
+        assert.equal(err.providerCode, 'UND_ERR_CONNECT_TIMEOUT');
+        assert.equal(err.providerDetail.category, 'connect-timeout');
+        assert.equal(err.providerDetail.causePort, 443);
+        assert.ok(err.cause instanceof TypeError);
+        return true;
+      },
+    );
+
+    await assert.rejects(
+      createEmbedding('forbidden probe', {
+        apiKey: fakeSecret,
+        delay: async () => {},
+        fetchImpl: async () => new Response(JSON.stringify({
+          error: {
+            code: 403,
+            status: 'PERMISSION_DENIED',
+            message: `API key ${fakeSecret} is not allowed`,
+          },
+        }), { status: 403 }),
+      }),
+      (err) => {
+        assert.equal(err.status, 502);
+        assert.equal(err.providerStatus, 403);
+        assert.equal(err.providerCode, 'PERMISSION_DENIED');
+        assert.equal(err.providerDetail.category, 'auth-permission-error');
+        assert.ok(!err.providerDetail.providerMessage.includes(fakeSecret));
+        return true;
+      },
+    );
+  } finally {
+    console.error = originalConsoleError;
+  }
+
+  assert.ok(loggedLines.length >= 2);
+  for (const line of loggedLines) {
+    assert.ok(!line.includes(fakeSecret));
   }
 });

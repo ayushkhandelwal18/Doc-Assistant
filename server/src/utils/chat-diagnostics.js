@@ -15,11 +15,19 @@ export function providerErrorCode(payload) {
 export function withProviderDiagnostics(error, provider, {
   status = null,
   code = null,
+  detail = null,
+  cause = null,
 } = {}) {
   const diagnosticError = error instanceof Error ? error : new Error('Provider request failed.');
   diagnosticError.provider = provider;
   diagnosticError.providerStatus = Number.isInteger(status) ? status : null;
   diagnosticError.providerCode = safeCode(code);
+  if (detail && typeof detail === 'object') {
+    diagnosticError.providerDetail = detail;
+  }
+  if (cause && !diagnosticError.cause) {
+    diagnosticError.cause = cause;
+  }
   return diagnosticError;
 }
 

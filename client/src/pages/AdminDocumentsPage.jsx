@@ -1,6 +1,13 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { API_BASE_URL, apiRequest } from '../lib/api.js';
 import { useApiResource } from '../hooks/useApiResource.js';
+import {
+  applyStatusPollUpdate,
+  computeDocumentStats,
+  hasPendingDocumentState,
+  removeDocumentFromList,
+  upsertDocumentInList,
+} from './admin-documents-data.js';
 const documentTypes = [
   'CONTRACT',
   'TECHNICAL_SPECIFICATION',
@@ -233,12 +240,15 @@ function MetadataFields({ form, onChange, packages, documents, fileRequired = fa
 }
 
 export default function AdminDocumentsPage() {
-  const [refreshKey, setRefreshKey] = useState(0);
   const [form, setForm] = useState(blankForm);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [documents, setDocuments] = useState([]);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [pollWarning, setPollWarning] = useState('');
   const [startingDocumentIds, setStartingDocumentIds] = useState(() => new Set());
   const [editingDocument, setEditingDocument] = useState(null);
   const [editForm, setEditForm] = useState(blankForm);
@@ -246,21 +256,124 @@ export default function AdminDocumentsPage() {
   const [details, setDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState('');
-  const { data, loading, error } = useApiResource('/documents', refreshKey);
+  const mutationEpochRef = useRef(0);
+  const documentsRef = useRef([]);
   const { data: packageData, loading: packagesLoading, error: packagesError } = useApiResource('/packages');
-  const documents = data?.documents ?? [];
   const packages = packageData?.packages ?? [];
-  const stats = data?.stats ?? { total: 0, ready: 0, processing: 0, failed: 0 };
-  const hasPendingDocuments = documents.some((document) => (
-    ['QUEUED', 'PROCESSING'].includes(document.status)
-    || ['QUEUED', 'PROCESSING'].includes(document.latestVersion?.status)
-  ));
+  const stats = useMemo(() => computeDocumentStats(documents), [documents]);
+  const pendingIdsKey = useMemo(
+    () => documents.filter(hasPendingDocumentState).map((document) => document.id).join(','),
+    [documents],
+  );
 
   useEffect(() => {
-    if (!hasPendingDocuments) return undefined;
-    const timer = window.setInterval(() => setRefreshKey((current) => current + 1), 3000);
-    return () => window.clearInterval(timer);
-  }, [hasPendingDocuments]);
+    documentsRef.current = documents;
+  }, [documents]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const epochAtStart = mutationEpochRef.current;
+
+    apiRequest('/documents', { signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted || mutationEpochRef.current !== epochAtStart) return;
+        setDocuments(result?.documents ?? []);
+        setLoadError('');
+        setInitialLoading(false);
+      })
+      .catch((requestError) => {
+        if (controller.signal.aborted) return;
+        setLoadError(requestError.message);
+        setInitialLoading(false);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pendingIdsKey) return undefined;
+    const pendingIds = pendingIdsKey.split(',').filter(Boolean);
+    if (!pendingIds.length) return undefined;
+
+    const controller = new AbortController();
+    let timerId = null;
+    let cancelled = false;
+
+    async function pollPendingStatuses() {
+      if (cancelled || controller.signal.aborted) return;
+      const epochAtStart = mutationEpochRef.current;
+      let hadError = false;
+
+      try {
+        for (const documentId of pendingIds) {
+          if (cancelled || controller.signal.aborted || mutationEpochRef.current !== epochAtStart) {
+            return;
+          }
+
+          try {
+            const statusPayload = await apiRequest(`/documents/${documentId}/status`, {
+              signal: controller.signal,
+            });
+            if (cancelled || controller.signal.aborted || mutationEpochRef.current !== epochAtStart) {
+              return;
+            }
+
+            const existingDoc = documentsRef.current.find((entry) => entry.id === documentId);
+            const activeVersionChanged = Boolean(
+              statusPayload?.activeVersionId
+              && statusPayload.activeVersionId !== existingDoc?.activeVersionId,
+            );
+            const missingActiveVersionObject = Boolean(
+              statusPayload?.status === 'READY'
+              && statusPayload?.activeVersionId
+              && !existingDoc?.activeVersion,
+            );
+
+            let fullDocument = null;
+            if (activeVersionChanged || missingActiveVersionObject) {
+              try {
+                const detailResult = await apiRequest(`/documents/${documentId}`, {
+                  signal: controller.signal,
+                });
+                fullDocument = detailResult?.document ?? null;
+              } catch {
+                // Keep status update even if full detail refresh fails transiently
+              }
+            }
+
+            if (cancelled || controller.signal.aborted || mutationEpochRef.current !== epochAtStart) {
+              return;
+            }
+            setDocuments((previous) => (
+              applyStatusPollUpdate(previous, documentId, statusPayload, fullDocument)
+            ));
+          } catch (requestError) {
+            if (controller.signal.aborted || requestError?.name === 'AbortError') return;
+            hadError = true;
+          }
+        }
+        if (!cancelled && !controller.signal.aborted) {
+          setPollWarning(
+            hadError ? 'Unable to refresh live indexing status. Retrying in the background.' : '',
+          );
+        }
+      } finally {
+        if (!cancelled && !controller.signal.aborted) {
+          timerId = window.setTimeout(pollPendingStatuses, 2500);
+        }
+      }
+    }
+
+    timerId = window.setTimeout(pollPendingStatuses, 2500);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+      controller.abort();
+    };
+  }, [pendingIdsKey]);
 
   async function handleUpload(event) {
     event.preventDefault();
@@ -279,11 +392,15 @@ export default function AdminDocumentsPage() {
     upload.set('metadata', JSON.stringify(makeMetadata(form)));
 
     try {
-      await apiRequest('/documents/upload', { method: 'POST', body: upload });
+      const result = await apiRequest('/documents/upload', { method: 'POST', body: upload });
+      mutationEpochRef.current += 1;
+      if (result?.document) {
+        setDocuments((previous) => upsertDocumentInList(previous, result.document, { prepend: true }));
+      }
       setForm(blankForm);
       formElement.reset();
+      setPollWarning('');
       setNotice('PDF uploaded with QUEUED status. Click "Process / Start Indexing" to extract and index it.');
-      setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setUploadError(requestError.message);
     } finally {
@@ -303,12 +420,16 @@ export default function AdminDocumentsPage() {
 
     try {
       const result = await apiRequest(`/documents/${document.id}/process`, { method: 'POST' });
+      mutationEpochRef.current += 1;
+      if (result?.document) {
+        setDocuments((previous) => upsertDocumentInList(previous, result.document));
+      }
+      setPollWarning('');
       setNotice(
         result?.queuedForSlot
           ? `“${document.title}” is waiting for the next available indexing slot.`
           : `Indexing started for “${document.title}”.`,
       );
-      setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setActionError(requestError.message);
     } finally {
@@ -327,14 +448,18 @@ export default function AdminDocumentsPage() {
     const replacement = new FormData();
     replacement.set('file', file);
     try {
-      await apiRequest(`/documents/${document.id}/replace`, {
+      const result = await apiRequest(`/documents/${document.id}/replace`, {
         method: 'POST',
         body: replacement,
       });
+      mutationEpochRef.current += 1;
+      if (result?.document) {
+        setDocuments((previous) => upsertDocumentInList(previous, result.document));
+      }
+      setPollWarning('');
       setNotice(
         `Replacement uploaded for “${document.title}”. Click "Process / Start Indexing" to index it; the active version remains live until indexing succeeds.`,
       );
-      setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setActionError(requestError.message);
     }
@@ -346,9 +471,10 @@ export default function AdminDocumentsPage() {
     setNotice('');
     try {
       await apiRequest(`/documents/${document.id}`, { method: 'DELETE' });
+      mutationEpochRef.current += 1;
+      setDocuments((previous) => removeDocumentFromList(previous, document.id));
       setNotice(`“${document.title}” was removed from active access.`);
       if (details?.document.id === document.id) setDetails(null);
-      setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setActionError(requestError.message);
     }
@@ -384,13 +510,16 @@ export default function AdminDocumentsPage() {
     setActionError('');
     setNotice('');
     try {
-      await apiRequest(`/documents/${editingDocument.id}`, {
+      const result = await apiRequest(`/documents/${editingDocument.id}`, {
         method: 'PATCH',
         body: makeMetadata(editForm),
       });
+      mutationEpochRef.current += 1;
+      if (result?.document) {
+        setDocuments((previous) => upsertDocumentInList(previous, result.document));
+      }
       setEditingDocument(null);
       setNotice('Document details updated.');
-      setRefreshKey((current) => current + 1);
     } catch (requestError) {
       setActionError(requestError.message);
     } finally {
@@ -422,10 +551,10 @@ export default function AdminDocumentsPage() {
       </section>
 
       <section className="document-stat-grid" aria-label="Document processing summary">
-        <article><span>Total documents</span><strong>{loading ? '—' : stats.total}</strong></article>
-        <article><span>Ready</span><strong>{loading ? '—' : stats.ready}</strong></article>
-        <article><span>Processing</span><strong>{loading ? '—' : stats.processing}</strong></article>
-        <article><span>Failed</span><strong>{loading ? '—' : stats.failed}</strong></article>
+        <article><span>Total documents</span><strong>{initialLoading ? '—' : stats.total}</strong></article>
+        <article><span>Ready</span><strong>{initialLoading ? '—' : stats.ready}</strong></article>
+        <article><span>Processing</span><strong>{initialLoading ? '—' : stats.processing}</strong></article>
+        <article><span>Failed</span><strong>{initialLoading ? '—' : stats.failed}</strong></article>
       </section>
 
       <form className="inline-create-form document-upload-form" onSubmit={handleUpload}>
@@ -447,6 +576,7 @@ export default function AdminDocumentsPage() {
       </form>
 
       {actionError && <p className="inline-error" role="alert">{actionError}</p>}
+      {pollWarning && <p className="inline-error" role="status">{pollWarning}</p>}
 
       <section className="data-panel">
         <div className="panel-heading">
@@ -456,16 +586,18 @@ export default function AdminDocumentsPage() {
           </div>
           <span className="count-chip">{stats.total} documents</span>
         </div>
-        {loading && <p className="state-message">Loading documents…</p>}
-        {!loading && error && <p className="state-message state-error" role="alert">{error}</p>}
-        {!loading && !error && documents.length === 0 && (
+        {initialLoading && <p className="state-message">Loading documents…</p>}
+        {!initialLoading && loadError && documents.length === 0 && (
+          <p className="state-message state-error" role="alert">{loadError}</p>
+        )}
+        {!initialLoading && !loadError && documents.length === 0 && (
           <div className="empty-state">
             <span className="empty-state-icon" aria-hidden="true">▤</span>
             <h2>No documents uploaded</h2>
             <p>Upload a project PDF above. Its extraction and indexing status will appear here.</p>
           </div>
         )}
-        {!loading && !error && documents.length > 0 && (
+        {!initialLoading && documents.length > 0 && (
           <div className="table-scroll">
             <table className="document-table">
               <thead>
