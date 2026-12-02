@@ -84,6 +84,43 @@ test('table chunks keep the table header with each row group', () => {
   assert.ok(tableChunks.every((chunk) => chunk.pageStart === 8 && chunk.pageEnd === 8));
 });
 
+test('complete test-frequency tables stay together in one atomic chunk under normal chunk size', () => {
+  const tableLines = [
+    'Layer / Material | Test Parameter | Test Frequency | Acceptance Criteria',
+    'Subgrade | Field Dry Density | 1 set per 3000 sqm | >= 97% MDD',
+    'GSB | Gradation & PI | 1 test per 400 cum | LL <= 25%, PI <= 6%',
+    'WMM | AIV & Density | 1 test per 200 cum | Density >= 98% MDD',
+    'DBM | Marshall Stability | 1 test per 400 tonnes | Stability >= 9.0 kN',
+    'Structural Concrete | Compressive Cubes | 1 set per 15 cum | >= fck + 4 MPa',
+  ];
+  const chunks = createDocumentChunks([
+    { pageNumber: 2, text: `Clause 4.5 Routine Testing\n${tableLines.join('\n')}\nClause 4.6 Summary` },
+  ], { maxCharacters: 4000, overlapCharacters: 400 });
+
+  const tableChunks = chunks.filter((chunk) => chunk.content.includes('Layer / Material | Test Parameter'));
+  assert.equal(tableChunks.length, 1);
+  for (const row of tableLines) {
+    assert.ok(tableChunks[0].content.includes(row), `Missing table row: ${row}`);
+  }
+});
+
+test('OCR pages are isolated into exact-page chunks without adjacent filler text', () => {
+  const chunks = createDocumentChunks([
+    { pageNumber: 1, text: '1.1 Regular filler clause before scanned section.', isOcr: false },
+    { pageNumber: 2, text: '9.8 Equipment Calibration\nEvery lab balance shall be calibrated every 6 months.', isOcr: true },
+    { pageNumber: 3, text: '9.9 As-Built Drawings\nSigned drawings shall be preserved in the field office.', isOcr: true },
+    { pageNumber: 4, text: '10.1 Regular closing note.', isOcr: false },
+  ], { maxCharacters: 4000, overlapCharacters: 400 });
+
+  assert.equal(chunks.length, 4);
+  assert.equal(chunks[1].pageStart, 2);
+  assert.equal(chunks[1].pageEnd, 2);
+  assert.ok(chunks[1].content.includes('every 6 months'));
+  assert.ok(!chunks[1].content.includes('filler clause'));
+  assert.equal(chunks[2].pageStart, 3);
+  assert.equal(chunks[2].pageEnd, 3);
+});
+
 test('Gemini sends one titled text chunk and validates configured dimensions', async () => {
   let requestUrl;
   let requestOptions;

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InfraDocs Deferred Evaluation Dataset Schema",
+  "description": "Schema for at least 25 human-authored evaluation cases covering retrieval top-5 page accuracy and cited-page accuracy.",
+  "type": "object",
+  "required": ["schemaVersion", "cases"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "annotationStatus": { "type": "string" },
+    "cases": {
+      "type": "array",
+      "minItems": 25,
+      "items": {
+        "type": "object",
+        "required": ["id", "scenarioType", "question", "expectedDocumentTitle", "expectedPageNumber", "needsHumanAnnotation"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^eval-[0-9]{3}$" },
+          "scenarioType": { "type": "string" },
+          "question": { "type": "string", "minLength": 5 },
+          "expectedDocumentId": { "type": ["string", "null"] },
+          "expectedDocumentTitle": { "type": ["string", "null"] },
+          "expectedPageNumber": { "type": ["integer", "null"], "minimum": 1 },
+          "expectedClause": { "type": ["string", "null"] },
+          "expectedEvidence": { "type": "array", "items": { "type": "string" } },
+          "expectedBehavior": { "type": "string" },
+          "answerable": { "type": ["boolean", "null"] },
+          "accessRole": { "type": "string", "enum": ["ADMIN", "ENGINEER", "HEAD_OFFICE"] },
+          "packageCode": { "type": ["string", "null"] },
+          "forbiddenDocumentIds": { "type": "array", "items": { "type": "string" } },
+          "needsHumanAnnotation": { "type": "boolean" },
+          "annotationReason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

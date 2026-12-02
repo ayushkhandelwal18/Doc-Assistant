@@ -6,7 +6,8 @@ import { documentAccessWhere } from '../utils/document-access.js';
 import { logChatDiagnostics } from '../utils/chat-diagnostics.js';
 import { HttpError } from '../utils/http-error.js';
 
-const clausePattern = /\b(?:clause|section)\s+(\d+(?:\.\d+){1,5}[a-z]?)\b|\b(\d+(?:\.\d+){1,5}[a-z]?)\b/i;
+const clausePattern = /\b(?:clause|section|sub-?clause)\s+(\d+(?:\.\d+){0,5}[a-z]?)\b|\b(\d+(?:\.\d+){1,5}[a-z]?)\b/i;
+const exactClauseQuestionPattern = /\b(what\s+does\s+(?:clause|section|sub-?clause)|quote\s+(?:clause|section|sub-?clause)|exact\s+(?:wording|text)\s+of\s+(?:clause|section)|read\s+(?:clause|section))\b/i;
 const overviewPattern = /\b(what\s+(information|documents?|files?|topics?|sections?|data|content)\s+(is|are)\s+(available|uploaded|covered|included|present|in\s+the\s+(uploaded\s+)?documents?)|summarize\s+(the\s+)?(uploaded\s+)?documents?|list\s+(the\s+)?(available\s+|uploaded\s+)?documents?|overview\s+of\s+(the\s+)?documents?)\b/i;
 const stopWords = new Set([
   'a', 'an', 'the', 'and', 'or', 'but', 'if', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
@@ -204,24 +205,123 @@ async function findAmendmentChunks(database, documents, original, clauseNumber) 
   };
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasClauseBoundary(text, clauseNumber) {
+  if (!text || !clauseNumber) return false;
+  const pattern = new RegExp(
+    `(?:^|[\\s(\\[])(?:clause\\s+|section\\s+|sub-?clause\\s+)?${escapeRegExp(clauseNumber)}(?=[.):\\s,\\]]|$)`,
+    'i',
+  );
+  return pattern.test(text);
+}
+
+async function findExactClauseRows(database, versionIds, clauseNumber, limit) {
+  if (!clauseNumber) return [];
+  const select = {
+    id: true,
+    documentId: true,
+    documentVersionId: true,
+    chunkIndex: true,
+    pageStart: true,
+    pageEnd: true,
+    clauseNumber: true,
+    heading: true,
+    content: true,
+  };
+  const primary = await database.documentChunk.findMany({
+    where: {
+      documentVersionId: { in: versionIds },
+      clauseNumber: { equals: clauseNumber, mode: 'insensitive' },
+    },
+    orderBy: { chunkIndex: 'asc' },
+    take: limit,
+    select,
+  });
+  if (primary.length > 0) return primary;
+
+  const fallback = await database.documentChunk.findMany({
+    where: {
+      documentVersionId: { in: versionIds },
+      OR: [
+        { content: { contains: `Clause ${clauseNumber}`, mode: 'insensitive' } },
+        { content: { contains: `Section ${clauseNumber}`, mode: 'insensitive' } },
+        { content: { contains: `\n${clauseNumber} `, mode: 'insensitive' } },
+        { content: { startsWith: `${clauseNumber} `, mode: 'insensitive' } },
+      ],
+    },
+    orderBy: { chunkIndex: 'asc' },
+    take: limit * 2,
+    select,
+  });
+  return fallback.filter((row) => hasClauseBoundary(row.content, clauseNumber)).slice(0, limit);
+}
+
 async function addAmendmentContext(database, results, documents) {
   const documentsById = new Map(documents.map((document) => [document.id, document]));
   const additions = [];
+  const now = new Date();
+  const seenPairs = new Set();
+
   for (const result of results) {
-    const original = documentsById.get(result.documentId);
-    if (!original || original.type === 'CIRCULAR') continue;
-    const clauseNumber = result.clauseNumber?.toLocaleLowerCase();
-    if (!clauseNumber) continue;
+    const doc = documentsById.get(result.documentId);
+    if (!doc) continue;
 
-    const resolution = await findAmendmentChunks(database, documents, original, clauseNumber);
-    if (resolution.status === 'none' || resolution.status === 'future') continue;
+    if (doc.type === 'CIRCULAR') {
+      if (doc.effectiveDate && doc.effectiveDate > now) {
+        result.amendmentStatus = 'not-yet-effective';
+        continue;
+      }
+      if (!doc.amendsDocumentId || !doc.targetClauseNumber) continue;
+      const original = documentsById.get(doc.amendsDocumentId);
+      if (!original) continue;
+      const targetClause = doc.targetClauseNumber.toLocaleLowerCase();
+      const resolution = await findAmendmentChunks(database, documents, original, targetClause);
+      if (resolution.status === 'applied') {
+        const winningIds = new Set(resolution.chunks.map((chunk) => chunk.documentId));
+        if (!winningIds.has(doc.id)) {
+          result.amendmentStatus = 'superseded';
+          additions.push(...resolution.chunks);
+        } else {
+          result.amendmentStatus = 'applied';
+        }
+      } else if (resolution.status === 'ambiguous') {
+        result.amendmentStatus = 'ambiguous';
+        additions.push(...resolution.chunks);
+      }
+      continue;
+    }
 
-    result.amendmentStatus = resolution.status;
-    result.amendedClause = clauseNumber;
-    result.amendmentDescription = resolution.chunks
-      .map((chunk) => chunk.document?.amendmentDescription)
-      .filter(Boolean);
-    additions.push(...resolution.chunks);
+    const candidateClauses = new Set();
+    if (result.clauseNumber) candidateClauses.add(result.clauseNumber.toLocaleLowerCase());
+    for (const circular of documents) {
+      if (
+        circular.type === 'CIRCULAR'
+        && circular.amendsDocumentId === doc.id
+        && circular.targetClauseNumber
+        && hasClauseBoundary(result.content, circular.targetClauseNumber)
+      ) {
+        candidateClauses.add(circular.targetClauseNumber.toLocaleLowerCase());
+      }
+    }
+
+    for (const clauseNumber of candidateClauses) {
+      const pairKey = `${doc.id}:${clauseNumber}`;
+      if (seenPairs.has(pairKey)) continue;
+      seenPairs.add(pairKey);
+
+      const resolution = await findAmendmentChunks(database, documents, doc, clauseNumber);
+      if (resolution.status === 'none' || resolution.status === 'future') continue;
+
+      result.amendmentStatus = resolution.status;
+      result.amendedClause = clauseNumber;
+      result.amendmentDescription = resolution.chunks
+        .map((chunk) => chunk.document?.amendmentDescription)
+        .filter(Boolean);
+      additions.push(...resolution.chunks);
+    }
   }
   return additions;
 }
@@ -304,6 +404,7 @@ export async function retrieveAccessibleChunks(question, user, {
   const versionIds = [...documentByVersion.keys()];
   const activeQuestion = currentQuestionText(question) || question;
   const clauseNumber = clauseFromQuestion(activeQuestion) ?? clauseFromQuestion(question);
+  const isExactClauseQuery = Boolean(clauseNumber && exactClauseQuestionPattern.test(activeQuestion));
   if (!versionIds.length) {
     logChatDiagnostics('chat.retrieval.empty_scope', {
       actorRole: actor.role,
@@ -314,6 +415,7 @@ export async function retrieveAccessibleChunks(question, user, {
       chunks: [],
       documents: [],
       clauseNumber,
+      isExactClauseQuery,
       actorRole: actor.role,
       hasUnresolvedAmendment: false,
     };
@@ -325,27 +427,7 @@ export async function retrieveAccessibleChunks(question, user, {
   const [semanticPoints, keywordRows, exactClauseRows] = await Promise.all([
     vectorStore.searchActiveVersions(queryVector, versionIds, Math.min(limit * 3, 60)),
     findKeywordRows(database, versionIds, question, Math.min(limit * 3, 60)),
-    clauseNumber
-      ? database.documentChunk.findMany({
-        where: {
-          documentVersionId: { in: versionIds },
-          clauseNumber: { equals: clauseNumber, mode: 'insensitive' },
-        },
-        orderBy: { chunkIndex: 'asc' },
-        take: Math.min(limit * 3, 60),
-        select: {
-          id: true,
-          documentId: true,
-          documentVersionId: true,
-          chunkIndex: true,
-          pageStart: true,
-          pageEnd: true,
-          clauseNumber: true,
-          heading: true,
-          content: true,
-        },
-      })
-      : [],
+    findExactClauseRows(database, versionIds, clauseNumber, Math.min(limit * 3, 60)),
   ]);
 
   const ranked = new Map();
@@ -353,7 +435,7 @@ export async function retrieveAccessibleChunks(question, user, {
     documentByVersion.has(point.payload?.documentVersionId)
   )));
   rankRows(ranked, keywordRows.filter((row) => documentByVersion.has(row.documentVersionId)));
-  rankRows(ranked, exactClauseRows, 4);
+  rankRows(ranked, exactClauseRows, 10);
 
   const keys = [...ranked.keys()].slice(0, Math.min(limit * 3, 60));
   const pairs = keys.map((key) => {
@@ -488,6 +570,7 @@ export async function retrieveAccessibleChunks(question, user, {
     chunks: results,
     documents,
     clauseNumber,
+    isExactClauseQuery,
     actorRole: actor.role,
     hasUnresolvedAmendment: originalClauseContext.unresolved || results.some((result) => (
       result.amendmentStatus === 'ambiguous'

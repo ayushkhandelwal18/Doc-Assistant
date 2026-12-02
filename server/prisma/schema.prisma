@@ -242,6 +242,7 @@ model Message {
   clientRequestId String?      @db.Uuid
   inReplyToId   String?        @unique @db.Uuid
   citations      Json?         @db.JsonB
+  relatedPassages Json?        @db.JsonB
   conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   author         User?         @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: SetNull)
   feedback       Feedback[]

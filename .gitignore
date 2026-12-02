@@ -17,6 +17,7 @@ venv/
 # Uploaded documents
 uploads/
 server/uploads/
+server/sample-pdfs/
 
 # Local editor and operating system files
 .vscode/

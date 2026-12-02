@@ -1,89 +1,82 @@
 # InfraDocs — Infrastructure Document Intelligence
 
-InfraDocs is an infrastructure-document intelligence application with a
-React/Vite frontend, Express API, PostgreSQL/Prisma, Qdrant, Gemini, and an
-isolated Python PDF/OCR service. It supports role- and package-scoped document
-management, asynchronous PDF indexing, versioned retrieval, grounded chat with
-validated page citations, protected PDF viewing, and feedback review.
+InfraDocs is a grounded RAG assistant for infrastructure and highway engineering teams. It uses a React/Vite frontend (with an integrated PDF.js citation viewer), Express API, PostgreSQL/Prisma, Qdrant vector database, Gemini models, and an isolated Python PDF/OCR service.
+
+It implements all **9 mandatory requirements**, **Variant A (Exact clause retrieval)**, and a **deferred evaluation scaffold**.
+
+---
 
 ## Architecture overview
 
-- **React/Vite client** — login, package/document management, engineer chat,
-  citation navigation, protected PDF viewer, and feedback controls.
-- **Express API** — HttpOnly-cookie JWT authentication, role/package
-  authorization, input validation, request IDs, rate limiting, chat SSE, and
-  protected document endpoints.
-- **PostgreSQL/Prisma** — users, package assignments, documents, immutable
-  document versions, page-aware chunks, conversations, citations, jobs, and
-  feedback.
-- **Document worker** — claims durable jobs, calls the private PDF service,
-  creates page-aware chunks, generates Gemini embeddings, indexes Qdrant, and
-  activates the new version only after indexing completes.
-- **PDF service** — validates PDFs, extracts text with PyMuPDF, and uses
-  Tesseract OCR when a page has no extractable text.
-- **Qdrant and Gemini** — vector search is filtered to authorized, READY active
-  versions before passages are passed to Gemini. Chat streams are validated
-  against retrieved chunk IDs and page-level citations before persistence.
+- **React/Vite client (`client/`)** — Login, role-scoped Overview, Packages, Documents, Admin Document Management (upload/replace/retry/metadata), Admin User Management, Admin Feedback/Evaluation view, Chat Assistant with SSE streaming, and an integrated **PDF.js citation viewer** (`pdfjs-dist`) that opens the cited page and highlights the retrieved passage.
+- **Express API (`server/`)** — HttpOnly-cookie JWT authentication, RBAC and package-level authorization, Zod input validation, rate limiting, chat SSE streaming, citation validation, and protected PDF/citation endpoints.
+- **PostgreSQL + Prisma (`server/prisma/schema.prisma`)** — Relational data model: `User`, `Package`, `UserPackage`, `Document`, `DocumentVersion`, `DocumentPackage`, `DocumentJob`, `DocumentChunk`, `Conversation`, `Message` (storing `citations` and `relatedPassages`), and `Feedback`.
+- **Qdrant (`infradocs_chunks_v1`)** — 768-dimensional cosine vector store filtered strictly to `documentVersionId IN (authorized active READY versions)` before any context reaches Gemini.
+- **Document worker (`server/src/workers/document-worker.js`)** — Claims durable `DocumentJob` records, calls `pdf-service`, builds atomic table-preserving chunks, generates Gemini embeddings, upserts Qdrant points, and atomically activates the new `DocumentVersion` only after indexing succeeds (cleaning up superseded version vectors).
+- **PDF/OCR service (`pdf-service/main.py`)** — FastAPI service using PyMuPDF (`fitz`) for page-numbered text and structured table extraction (`find_tables()`), falling back to Tesseract OCR (`300 DPI`) when a page has fewer than 50 visible characters.
 
-## Requirements
+### AI / LLM & Embedding Models
 
-- Node.js 20 or newer
-- npm
+- **Chat / Answer Generation Model:** `gemini-3.5-flash-lite` (configurable via `GEMINI_CHAT_MODEL` in `server/.env`)
+- **Embedding Model:** `gemini-embedding-2` with `768` dimensions (configurable via `GEMINI_EMBEDDING_MODEL` and `GEMINI_EMBEDDING_DIMENSIONS`)
+
+---
+
+## Variant A & Key RAG Guarantees
+
+- **Variant A — Exact clause retrieval (`server/src/services/hybrid-retrieval.service.js`, `chat.service.js`):**
+  Detects clause/section references (e.g. `Clause 13.3`, `Clause 4.12.3`, `Section 505`), queries exact clause numbers and clause-boundary matches in PostgreSQL, overrides vector ranking (`weight = 10`), applies package authorization and circular amendments, and instructs Gemini to quote the clause **word for word** with `[Document Name, Page Number]` citations.
+- **Table Integrity (`server/src/services/document-chunking.service.js`):**
+  Detects `|`-delimited and tabular blocks and keeps complete tables (including cross-page table continuations) together in a single atomic chunk so test-frequency tables are never split into unrelated row fragments.
+- **Latest Rule Wins (Circular Amendments):**
+  Resolves `CIRCULAR` documents targeting `(amendsDocumentId, targetClauseNumber)`, applies the latest circular whose `effectiveDate <= today`, ignores future-dated circulars (`not-yet-effective`), flags older circulars (`superseded`), and cites both the original clause and the latest effective circular.
+- **Access Control at Retrieval:**
+  `resolveAccessibleDocuments` filters by user role, `UserPackage` assignments, `status = 'READY'`, `activeVersion.status = 'READY'`, and `isEvaluationFixture = false` **before** Qdrant, PostgreSQL full-text/clause lookup, or Gemini prompt construction.
+- **No Guessing & Citation Validation:**
+  Every factual statement must cite a retrieved chunk ID (`[[cite:UUID]]`) which is verified against retrieved chunks and mapped to `[Document Title, Page Number]`. When evidence is absent, the assistant returns `"I could not find sufficient information in the accessible documents to answer this question."` and persists/displays the closest relevant passages.
+
+---
+
+## Assumptions
+
+- Rodic did not assign a specific variant or provide a proprietary PDF dataset; therefore **Variant A (Exact clause retrieval)** was selected and implemented completely.
+- A reproducible fictional **NH-48 Four-Laning Road Project** sample corpus (**25 PDFs, 600 pages**) is generated and indexed locally (`1` Conditions of Contract doc, `1` Technical Specification, `1` Quality Manual with a multi-row concrete/pavement test-frequency table and `2` image-only scanned OCR pages, `6` Circulars with effective dates, `8` package-restricted MOMs, and `8` supporting engineering reports).
+- Free-tier `gemini-embedding-2` quotas limit embedding throughput to 30,000 tokens/minute; `gemini-embeddings.service.js` honors `RetryInfo.retryDelay` on HTTP 429 and `seed-sample-corpus.js` paces bulk seeding cleanly within quota.
+
+---
+
+## Prerequisites
+
+- Node.js 20+ and npm
 - Docker Desktop with Docker Compose
-- Python 3.12 (only needed to run the PDF service tests outside Docker)
+- Python 3.12 (only needed to run `pdf-service` unit tests directly on host)
 
-## Environment variables
+---
 
-Environment files are local-only and must not be committed. Configure the
-following names as appropriate; do not put server secrets in the client:
+## Running with Your Own API Key (Panel / Evaluator Setup)
 
-- **Server:** `NODE_ENV`, `PORT`, `CORS_ORIGIN`, `DATABASE_URL`, `JWT_SECRET`,
-  `JWT_EXPIRES_IN_SECONDS`, `DOCUMENT_STORAGE_DIR`, `MAX_PDF_BYTES`,
-  `QDRANT_URL`, `QDRANT_COLLECTION`, `PDF_SERVICE_URL`, `PDF_SERVICE_TOKEN`,
-  `GEMINI_API_KEY`, `GEMINI_CHAT_MODEL`, `GEMINI_EMBEDDING_MODEL`, and
-  `GEMINI_EMBEDDING_DIMENSIONS`.
-- **Docker Compose/PostgreSQL:** `POSTGRES_DB`, `POSTGRES_USER`, and
-  `POSTGRES_PASSWORD`.
-- **PDF service:** `PDF_SERVICE_TOKEN`.
-- **Client (optional):** `VITE_API_URL`.
-
-## First-time setup (PowerShell)
-
-From the project root, copy the local environment templates if the files do not
-already exist:
+1. Copy the environment templates from the project root:
 
 ```powershell
-if (-not (Test-Path .\server\.env)) {
-  Copy-Item .\server\.env.example .\server\.env
-}
-if (-not (Test-Path .\server\.env.compose)) {
-  Copy-Item .\server\.env.compose.example .\server\.env.compose
-}
-if (-not (Test-Path .\pdf-service\.env)) {
-  Copy-Item .\pdf-service\.env.example .\pdf-service\.env
-}
+if (-not (Test-Path .\server\.env)) { Copy-Item .\server\.env.example .\server\.env }
+if (-not (Test-Path .\server\.env.compose)) { Copy-Item .\server\.env.compose.example .\server\.env.compose }
+if (-not (Test-Path .\pdf-service\.env)) { Copy-Item .\pdf-service\.env.example .\pdf-service\.env }
 ```
 
-In `server\.env`, set `JWT_SECRET` to at least 32 random characters and choose a
-local PostgreSQL password. Use the same database name, user, and password in
-`server\.env.compose`. Keep both `.env` files local; they are ignored by Git.
-Generate a local JWT secret in PowerShell with
-`node -p "require('node:crypto').randomBytes(32).toString('hex')"` and put it
-only in `server\.env`. Run the same command again to create a separate random
-`PDF_SERVICE_TOKEN`; put that token in both `server\.env` and
-`pdf-service\.env`. Add your Gemini key to `server\.env` only; never put Gemini
-credentials in frontend settings.
+2. Edit `server\.env` (and matching DB credentials in `server\.env.compose`, and matching `PDF_SERVICE_TOKEN` in `pdf-service\.env`):
+   - `GEMINI_API_KEY` — **insert your own Google Gemini API key here** (never put API keys in `client/`).
+   - `JWT_SECRET` — generate 32+ random bytes: `node -p "require('node:crypto').randomBytes(32).toString('hex')"`
+   - `PDF_SERVICE_TOKEN` — generate a second random token and set the exact same value in both `server\.env` and `pdf-service\.env`.
+   - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `DATABASE_URL` — match `server\.env.compose`.
 
-Start PostgreSQL, Qdrant, and the isolated PDF/OCR service from the project
-root:
+3. Start PostgreSQL, Qdrant, and the PDF/OCR service:
 
 ```powershell
 docker compose up -d --build
 docker compose ps
 ```
 
-Install dependencies and apply the checked-in migrations without resetting the
-database:
+4. Install server dependencies, apply Prisma migrations (without resetting), and seed demo users/packages:
 
 ```powershell
 Set-Location .\server
@@ -92,218 +85,80 @@ npm run prisma:generate
 npm run prisma:validate
 npm run db:deploy
 npm run db:seed
-npm run test:api
 ```
 
-`db:seed` is for local development only and refuses to run when
-`NODE_ENV=production`. It creates the five development demo accounts and three
-sample packages idempotently.
-
-Start the API, durable job worker, and frontend in separate PowerShell windows.
-The worker calls the local PDF service and Gemini, so set `GEMINI_API_KEY` in
-`server\.env` before uploading a document:
+5. *(Optional)* Generate and index the 25-PDF (600-page) sample NH-48 road project corpus:
 
 ```powershell
+New-Item -ItemType Directory -Force -Path .\sample-pdfs | Out-Null
+docker run --rm -v "${PWD}\scripts:/scripts:ro" -v "${PWD}\sample-pdfs:/out" infradocs-pdf-service python /scripts/generate_sample_pdfs.py /out
+node .\scripts\seed-sample-corpus.js
+```
+
+6. Start the API server, background worker, and React frontend in separate PowerShell windows:
+
+```powershell
+# Terminal 1 — API
 Set-Location .\server
 npm run dev
-```
 
-```powershell
+# Terminal 2 — Durable Document Worker
 Set-Location .\server
 npm run worker
-```
 
-```powershell
+# Terminal 3 — Frontend
 Set-Location .\client
 npm install
 npm run dev
 ```
 
-The frontend is at `http://localhost:5173`, the API at
-`http://localhost:3000`, and the API health endpoint at
-`http://localhost:3000/api/health`.
-Sign in as the development admin and open **Document management** at
-`http://localhost:5173/admin/documents`. Upload a PDF, provide its metadata and
-package scope, then watch the status update. Original files are stored under
-`server\uploads` (outside the public frontend) and are not served as public
-paths. Qdrant persists its vectors in the Compose volume.
+Open `http://localhost:5173` (API health: `http://localhost:3000/api/health`).
 
-For a document to reach `READY`, PostgreSQL, Qdrant, the PDF service, the Node
-worker, and a valid server-side Gemini key must all be available. The HTTP
-upload responds with `202 Accepted`; indexing continues asynchronously. Failed
-jobs retain an error/status for admins and can be retried from the management
-page. A failed replacement leaves the prior READY active version available
-while the failed replacement version remains retryable.
+---
 
-## Development-only demo accounts
+## Development-Only Demo Accounts
 
-These credentials are **local development/demo credentials only**. Never use
-them in production. Passwords are bcrypt-hashed before storage; the login page
-does not display these credentials.
+Created idempotently by `npm run db:seed` (refuses to run when `NODE_ENV=production`):
 
-| Email | Password | Role |
-| --- | --- | --- |
-| admin@gmail.com | admin123 | ADMIN |
-| headoffice@gmail.com | head123 | HEAD_OFFICE |
-| engineer1@gmail.com | engineer1 | ENGINEER — PKG-01 |
-| engineer2@gmail.com | engineer2 | ENGINEER — PKG-02 |
-| engineer3@gmail.com | engineer3 | ENGINEER — PKG-03 |
+| Email | Password | Role | Package Scope |
+| --- | --- | --- | --- |
+| `admin@gmail.com` | `admin123` | `ADMIN` | All packages + Upload/Users/Feedback |
+| `headoffice@gmail.com` | `head123` | `HEAD_OFFICE` | All packages (read/chat) |
+| `engineer1@gmail.com` | `engineer1` | `ENGINEER` | `PKG-01` only + Global docs |
+| `engineer2@gmail.com` | `engineer2` | `ENGINEER` | `PKG-02` only + Global docs |
+| `engineer3@gmail.com` | `engineer3` | `ENGINEER` | `PKG-03` only + Global docs |
 
-Admins and Head Office have organization-wide package/document read access.
-Engineers are restricted by backend queries to their `UserPackage` assignments.
-Only admins can manage users, create/update packages, and view feedback.
+---
 
-## Authentication and API
-
-Login uses an HttpOnly, SameSite=Lax cookie containing a short-lived JWT.
-`GET /api/auth/me` restores the session; `POST /api/auth/logout` clears the
-cookie. Login attempts are rate-limited and request bodies are validated with
-Zod. There is no public registration endpoint.
-
-| Method | Endpoint | Access |
-| --- | --- | --- |
-| POST | `/api/auth/login` | Public, rate-limited |
-| GET | `/api/auth/me` | Signed-in user |
-| POST | `/api/auth/logout` | Public cookie clear |
-| GET | `/api/packages` | Packages visible to the signed-in role |
-| GET | `/api/packages/:packageId` | Role/package scoped |
-| POST | `/api/packages` | ADMIN |
-| PATCH | `/api/packages/:packageId` | ADMIN |
-| GET | `/api/documents` | Role/package scoped |
-| GET | `/api/documents/:documentId` | Role/package scoped |
-| POST | `/api/documents/upload` | ADMIN; multipart PDF and metadata |
-| GET | `/api/documents/:documentId/status` | Role/package scoped |
-| GET | `/api/documents/:documentId/versions` | Role/package scoped |
-| GET | `/api/documents/:documentId/download` | Role/package scoped; active version only |
-| POST | `/api/documents/:documentId/retry` | ADMIN |
-| POST | `/api/documents/:documentId/replace` | ADMIN; multipart PDF |
-| PATCH | `/api/documents/:documentId` | ADMIN; metadata |
-| DELETE | `/api/documents/:documentId` | ADMIN; soft delete |
-| GET | `/api/chat/conversations` | Signed-in user; own conversations |
-| POST | `/api/chat/conversations` | Signed-in user; package-scoped |
-| GET/PATCH/DELETE | `/api/chat/conversations/:conversationId` | Conversation owner |
-| POST | `/api/chat/conversations/:conversationId/messages` | Conversation owner |
-| POST | `/api/chat/conversations/:conversationId/stream` | Conversation owner; SSE |
-| POST | `/api/feedback` | Owner of the assistant message |
-| GET | `/api/admin/users` | ADMIN |
-| POST | `/api/admin/users` | ADMIN; creates ENGINEER accounts only |
-| GET | `/api/admin/feedback` | ADMIN |
-| GET | `/api/admin/evaluations` | ADMIN |
-
-The frontend uses `VITE_API_URL` if set; otherwise it calls
-`http://localhost:3000/api`. The optional frontend example is
-`client\.env.example`.
-
-Chat generation uses Server-Sent Events. The server persists the user question
-before generation, rechecks conversation ownership and document authorization
-for every request, and emits a recoverable error event if generation fails.
-Only retrieved active-version passages are sent to Gemini. Assistant answers
-and citations are persisted only after source markers and page citations are
-validated against the retrieved chunks.
-
-## Migrations and tests
-
-Check migration status:
+## Tests & Verification Commands
 
 ```powershell
-Set-Location .\server
-npx prisma migrate status
-```
-
-For future schema changes, create and review a migration with
-`npx prisma migrate dev --name add_example_fields`. Do not use database resets
-for this project. Apply checked-in migrations with `npm run db:deploy`.
-
-Run the API integration tests (PostgreSQL must be running). They cover Phase 2
-authentication/RBAC plus Phase 3 upload validation, package scoping, durable
-job transitions, retry behavior, replacement activation/failure, chunk
-metadata and OCR pages, Gemini request validation/retries, Qdrant payload
-validation, conversation ownership, streaming, feedback, and protected PDF
-access:
-
-```powershell
+# Backend integration & unit tests (auth, RBAC, chunking/tables, amendments, Variant A, replacement, chat API)
 Set-Location .\server
 npm run test:api
-```
 
-Run frontend checks:
-
-```powershell
-Set-Location .\client
+# Frontend unit tests, ESLint, and Vite production build
+Set-Location ..\client
+node --test .\test\*.test.js
 npm run lint
 npm run build
+
+# PDF/OCR service Python unit tests (via Docker container)
+Set-Location ..
+docker compose run --rm -v "${PWD}\pdf-service\tests:/tmp/pdf-tests:ro" pdf-service python -m unittest discover -s /tmp/pdf-tests
 ```
 
-To run the PDF service unit tests locally (the OCR branch is mocked there; the
-Docker image includes Tesseract for real scanned-page extraction), use Python
-3.12 and the checked-in requirements. Alternatively, run the tests using the
-Python 3.12 service image:
+---
 
-```powershell
-Set-Location .\pdf-service
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests
-```
+## Evaluation (Deferred)
 
-```powershell
-Set-Location B:\InfraDocs
-docker compose run --rm -v "B:\InfraDocs\pdf-service\tests:/tmp/pdf-tests:ro" pdf-service python -m unittest discover -s /tmp/pdf-tests
-```
+Per the assignment specification, the evaluation dataset and live benchmark results are deferred until the evaluator provides their own ground-truth PDFs and questions:
 
-Run the grounded RAG evaluation against PostgreSQL, Qdrant, and the configured
-Gemini API:
+- **Schema:** `server/evaluation/schema.json` defines the JSON Schema for an evaluation set of at least 25 cases (`id`, `question`, `expectedDocumentTitle` / `expectedDocumentId`, `expectedPageNumber`, `accessRole`, `packageCode`, `answerable`, `needsHumanAnnotation`).
+- **Placeholder set:** `server/evaluation/cases.json` contains 25 structured placeholder cases marked `needsHumanAnnotation: true`.
+- **Scaffold script:** `server/scripts/evaluate-chat.js` (`npm --prefix server run evaluate:chat`) skips unannotated placeholders and, once annotated, reports:
+  1. `correctPageTop5` — how often the expected page appears in the top-5 retrieved chunks.
+  2. `citesExpectedPage` (and `citationAccuracy`) — how often the generated answer cites the expected document and page.
+  3. Access-control violation rate (`accessControlViolation`).
 
-```powershell
-Set-Location .\server
-npm run evaluate:chat
-```
-
-The evaluation writes `server\evaluation\results.json` and
-`server\evaluation\report.md`. It contains 25 cases; cases without reviewed
-source/page evidence remain marked for human annotation. Live Gemini quotas
-and network availability can produce per-case errors. Scores use completed
-cases only; exact expected-evidence phrase checks are deterministic signals,
-not a substitute for human semantic review.
-
-## Repeatable demo workflow
-
-1. Start Docker infrastructure, API, worker, and frontend as above.
-2. Sign in with the local-development admin, upload a PDF, set its package
-   scope, and verify `QUEUED` → `PROCESSING` → `READY` on the document page.
-3. Sign in as an engineer assigned to that package, ask a question grounded in
-   the PDF, and verify the answer citation opens the cited PDF page.
-4. Sign in as an engineer assigned to a different package and verify the
-   restricted document is absent and direct document/citation URLs return 404.
-5. Verify Head Office access with an organization-wide document, then ask an
-   unanswerable question and confirm the grounded no-answer response.
-6. Replace a document and verify the prior READY version remains active until
-   indexing succeeds; test retry after a failed replacement.
-7. Submit message feedback as the conversation owner and review it as Admin.
-
-The current sample database contains one READY document and no circular
-amendment or MOM fixture. Amendment-ordering, restricted-MOM, and OCR-specific
-demo scenarios must not be presented as verified until representative source
-documents and page-level annotations are added.
-
-## Current limitations
-
-- Evaluation cases for circular amendments, amendment chronology, scanned-page
-  ground truth, restricted MOMs, and controlled version-replacement retrieval
-  are explicitly pending human annotation.
-- A live Gemini answer depends on the configured model, provider quota, and
-  network; automated unit tests mock provider calls, while the evaluation and
-  manual demo use real configured services.
-- OCR-page metadata is persisted per active document version. The current
-  sample document reports no OCR pages.
-
-Stop the infrastructure containers while retaining their data:
-
-```powershell
-Set-Location B:\InfraDocs
-docker compose down
-```
-
-`docker compose down --volumes` permanently deletes the local PostgreSQL and
-Qdrant data.
+Results are written to `server/evaluation/results.json` and `server/evaluation/report.md` (viewable by Admin at `/admin/feedback`).

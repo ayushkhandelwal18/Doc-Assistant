@@ -52,7 +52,13 @@ function compactPassageWhitespace(value) {
   return value.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-function buildSystemInstruction({ sources, documents = [], unresolvedAmendment }) {
+function buildSystemInstruction({
+  sources,
+  documents = [],
+  unresolvedAmendment,
+  isExactClauseQuery = false,
+  clauseNumber = null,
+}) {
   const inventory = documents.map((document) => ({
     id: document.id,
     title: document.title,
@@ -67,10 +73,14 @@ function buildSystemInstruction({ sources, documents = [], unresolvedAmendment }
     'Conversation history is only for resolving references in follow-up questions; it is not evidence.',
     'Return one answer statement or bullet point per line. End every factual line with one or more exact citation markers using the supplied source id: [[cite:SOURCE_ID]] (write separate markers like [[cite:ID_1]] [[cite:ID_2]] when citing multiple passages).',
     'Do not write document names, page numbers, clause numbers, quotations, or citations that are not present in the supplied evidence.',
+    isExactClauseQuery && clauseNumber
+      ? `The user asked specifically what Clause ${clauseNumber} says. Return the wording of Clause ${clauseNumber} word for word from the supplied passages (quoting each sentence or item verbatim on its own line with [[cite:SOURCE_ID]]). If an effective circular amends Clause ${clauseNumber}, also explain what changed and cite both the original clause and the latest effective circular.`
+      : null,
     'When the supplied passages address the topic (including reasonable paraphrasing or overview questions about what information is available in the uploaded documents), answer accurately and concisely from the passages, citing the relevant source passages.',
     'Only if none of the supplied passages contain relevant evidence to answer the question, output exactly: ' + insufficientEvidenceAnswer,
     'Do not use general knowledge as though it came from a project document. State uncertainty clearly.',
-    'For an amended clause, explain the change and cite both the original clause and the applicable circular.',
+    'For an amended clause, apply the latest effective rule, explain what changed, and cite both the original clause and the applicable latest effective circular.',
+    'If a passage has amendmentStatus "superseded", do not present it as current; apply the latest effective circular instead. If a passage has amendmentStatus "not-yet-effective", note that its effective date has not arrived yet.',
     'If amendment ordering is ambiguous, explicitly say it is ambiguous; do not select a winner.',
     unresolvedAmendment
       ? 'Amendment metadata is unresolved or incomplete. Do not present the original rule as current; explain the unresolved status using available circular evidence, or return the insufficient-evidence response.'
@@ -93,6 +103,21 @@ function extractCitationIds(rawBlock) {
     return null;
   }
   return tokens;
+}
+
+function isVerbatimInChunks(text, ids, chunksById) {
+  const normalizedQuote = text
+    .replace(/^\s*(?:[-*•]+|\d+[.)])\s+/, '')
+    .replace(/^[“"']+|[”"']+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLocaleLowerCase();
+  if (normalizedQuote.length < 16) return false;
+  return ids.some((id) => {
+    const content = chunksById.get(id)?.content;
+    if (typeof content !== 'string') return false;
+    return content.replace(/\s+/g, ' ').toLocaleLowerCase().includes(normalizedQuote);
+  });
 }
 
 export function validateAnswerLine(rawLine, chunksById, onReject) {
@@ -138,8 +163,10 @@ export function validateAnswerLine(rawLine, chunksById, onReject) {
   citationBlockPattern.lastIndex = 0;
   const textWithoutListPrefix = cleanedText.replace(/^\s*(?:[-*•]+|\d+[.)])\s+/, '');
   const sentencePunctuation = textWithoutListPrefix.match(/[.!?](?=\s|$)/g) ?? [];
-  if (!cleanedText || sentencePunctuation.length > 1 || /\[\[cite:/i.test(cleanedText)) {
-    onReject?.(sentencePunctuation.length > 1 ? 'multi-sentence-line' : 'invalid-text-after-strip');
+  const multiSentenceNotVerbatim = sentencePunctuation.length > 1
+    && !isVerbatimInChunks(cleanedText, ids, chunksById);
+  if (!cleanedText || multiSentenceNotVerbatim || /\[\[cite:/i.test(cleanedText)) {
+    onReject?.(multiSentenceNotVerbatim ? 'multi-sentence-line' : 'invalid-text-after-strip');
     return null;
   }
 
@@ -180,6 +207,8 @@ export async function generateValidatedAnswer({
   chunks,
   documents = [],
   unresolvedAmendment,
+  isExactClauseQuery = false,
+  clauseNumber = null,
   signal,
   onDelta,
   generate = streamGeminiText,
@@ -241,7 +270,13 @@ export async function generateValidatedAnswer({
     await onDelta?.(`${accepted.text}\n`);
   }
 
-  const instruction = buildSystemInstruction({ sources, documents, unresolvedAmendment });
+  const instruction = buildSystemInstruction({
+    sources,
+    documents,
+    unresolvedAmendment,
+    isExactClauseQuery,
+    clauseNumber,
+  });
   for await (const text of generate({ systemInstruction: instruction, contents, signal })) {
     outputLength += text.length;
     if (outputLength > maximumAnswerCharacters) {
@@ -356,6 +391,7 @@ export function createChatService({
             role: true,
             content: true,
             citations: true,
+            relatedPassages: true,
             createdAt: true,
             feedback: {
               where: { userId },
@@ -440,10 +476,14 @@ export function createChatService({
 
     const existingAnswer = await database.message.findFirst({
       where: { inReplyToId: userMessage.id, role: 'ASSISTANT' },
-      select: { id: true, role: true, content: true, citations: true, createdAt: true },
+      select: { id: true, role: true, content: true, citations: true, relatedPassages: true, createdAt: true },
     });
     if (existingAnswer) {
-      return { userMessage, assistantMessage: existingAnswer, relatedPassages: [] };
+      return {
+        userMessage,
+        assistantMessage: existingAnswer,
+        relatedPassages: Array.isArray(existingAnswer.relatedPassages) ? existingAnswer.relatedPassages : [],
+      };
     }
 
     onStage?.('conversation-history');
@@ -502,6 +542,8 @@ export function createChatService({
       chunks: citableChunks,
       documents: retrieval.documents ?? [],
       unresolvedAmendment: retrieval.hasUnresolvedAmendment === true,
+      isExactClauseQuery: retrieval.isExactClauseQuery === true,
+      clauseNumber: retrieval.clauseNumber ?? null,
       signal,
       onDelta,
       generate,
@@ -516,15 +558,16 @@ export function createChatService({
           role: 'ASSISTANT',
           content: generated.answer,
           citations: generated.citations,
+          relatedPassages: related,
           inReplyToId: userMessage.id,
         },
-        select: { id: true, role: true, content: true, citations: true, createdAt: true },
+        select: { id: true, role: true, content: true, citations: true, relatedPassages: true, createdAt: true },
       });
     } catch (error) {
       if (!isUniqueConstraintError(error)) throw error;
       assistantMessage = await database.message.findFirst({
         where: { inReplyToId: userMessage.id, role: 'ASSISTANT' },
-        select: { id: true, role: true, content: true, citations: true, createdAt: true },
+        select: { id: true, role: true, content: true, citations: true, relatedPassages: true, createdAt: true },
       });
       if (!assistantMessage) throw error;
     }

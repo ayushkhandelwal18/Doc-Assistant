@@ -33,6 +33,38 @@ def count_visible_characters(text: str) -> int:
     return len(re.sub(r"\s+", "", text))
 
 
+def extract_structured_tables(page: Any) -> list[str]:
+    find_tables = getattr(page, "find_tables", None)
+    if not callable(find_tables):
+        return []
+    try:
+        finder = find_tables()
+    except Exception:
+        return []
+    tables = getattr(finder, "tables", None)
+    if not isinstance(tables, list) or not tables:
+        return []
+
+    formatted_tables: list[str] = []
+    for table in tables:
+        extract_rows = getattr(table, "extract", None)
+        if not callable(extract_rows):
+            continue
+        rows = extract_rows()
+        if not isinstance(rows, list) or len(rows) < 2:
+            continue
+        lines: list[str] = []
+        for row in rows:
+            if not isinstance(row, list):
+                continue
+            cells = [re.sub(r"\s+", " ", str(cell or "")).strip() for cell in row]
+            if any(cells):
+                lines.append(" | ".join(cells))
+        if len(lines) >= 2 and "|" in lines[0]:
+            formatted_tables.append("\n".join(lines))
+    return formatted_tables
+
+
 def extract_page(page: Any, page_number: int) -> dict[str, Any]:
     text = page.get_text("text", sort=True).strip()
     is_ocr = False
@@ -51,6 +83,10 @@ def extract_page(page: Any, page_number: int) -> dict[str, Any]:
                 status_code=422,
                 detail=f"OCR failed on page {page_number}. Check the Tesseract language data.",
             ) from error
+    else:
+        tables = extract_structured_tables(page)
+        if tables:
+            text = f"{text}\n\n" + "\n\n".join(tables)
 
     return {
         "pageNumber": page_number,

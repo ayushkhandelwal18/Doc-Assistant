@@ -24,12 +24,9 @@ function isAnnotated(testCase) {
     && typeof testCase.question === 'string'
     && Boolean(testCase.question.trim())
     && typeof testCase.answerable === 'boolean'
-    && typeof testCase.expectedBehavior === 'string'
     && (testCase.answerable === false
-      || (typeof testCase.expectedDocumentId === 'string'
-        && Number.isInteger(testCase.expectedPageNumber)
-        && Array.isArray(testCase.expectedEvidence)
-        && testCase.expectedEvidence.length > 0));
+      || ((typeof testCase.expectedDocumentId === 'string' || typeof testCase.expectedDocumentTitle === 'string')
+        && Number.isInteger(testCase.expectedPageNumber)));
 }
 
 function includesExpectedFacts(answer, expectedFacts) {
@@ -191,22 +188,37 @@ async function evaluateCase(testCase) {
     };
   }
   const topFive = retrieval.chunks.slice(0, 5);
-  const correctDocumentTop5 = testCase.expectedDocumentId
-    ? topFive.some((chunk) => chunk.documentId === testCase.expectedDocumentId)
+  const matchesExpectedDoc = (item) => (
+    (testCase.expectedDocumentId && item.documentId === testCase.expectedDocumentId)
+    || (testCase.expectedDocumentTitle
+      && (item.document?.title ?? item.documentTitle)?.toLocaleLowerCase() === testCase.expectedDocumentTitle.toLocaleLowerCase())
+  );
+  const correctDocumentTop5 = (testCase.expectedDocumentId || testCase.expectedDocumentTitle)
+    ? topFive.some(matchesExpectedDoc)
     : null;
   const correctPageTop5 = Number.isInteger(testCase.expectedPageNumber)
     ? topFive.some((chunk) => (
-      chunk.pageStart <= testCase.expectedPageNumber
+      (!(testCase.expectedDocumentId || testCase.expectedDocumentTitle) || matchesExpectedDoc(chunk))
+      && chunk.pageStart <= testCase.expectedPageNumber
       && chunk.pageEnd >= testCase.expectedPageNumber
     ))
     : null;
   const retrievedIds = new Set(retrieval.chunks.map((chunk) => chunk.id));
+  const citesExpectedPage = testCase.answerable === false
+    ? generated.citations.length === 0
+    : Number.isInteger(testCase.expectedPageNumber)
+      ? generated.citations.some((citation) => (
+        retrievedIds.has(citation.chunkId)
+        && (!(testCase.expectedDocumentId || testCase.expectedDocumentTitle) || matchesExpectedDoc(citation))
+        && citation.pageNumber === testCase.expectedPageNumber
+      ))
+      : null;
   const citationAccuracy = testCase.answerable === false
     ? generated.citations.length === 0
     : generated.citations.length > 0
       && generated.citations.every((citation) => (
         retrievedIds.has(citation.chunkId)
-        && citation.documentId === testCase.expectedDocumentId
+        && (!(testCase.expectedDocumentId || testCase.expectedDocumentTitle) || matchesExpectedDoc(citation))
         && citation.pageNumber === testCase.expectedPageNumber
       ));
   const citationCompleteness = testCase.answerable === false
@@ -231,6 +243,7 @@ async function evaluateCase(testCase) {
     metrics: {
       correctDocumentTop5,
       correctPageTop5,
+      citesExpectedPage,
       citationAccuracy,
       citationCompleteness,
       expectedFactCoverage: testCase.answerable
@@ -309,6 +322,7 @@ try {
   const metricNames = [
     'correctDocumentTop5',
     'correctPageTop5',
+    'citesExpectedPage',
     'citationAccuracy',
     'citationCompleteness',
     'expectedFactCoverage',

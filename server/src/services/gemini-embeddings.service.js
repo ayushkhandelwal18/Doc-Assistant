@@ -8,10 +8,24 @@ function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-function retryDelay(response, attempt) {
+function parseGoogleRetryMilliseconds(payload) {
+  const details = payload?.error?.details;
+  if (!Array.isArray(details)) return null;
+  const retryInfo = details.find((item) => typeof item?.retryDelay === 'string');
+  if (!retryInfo) return null;
+  const seconds = Number.parseFloat(retryInfo.retryDelay);
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  return Math.min(Math.ceil((seconds + 1) * 1000), 65_000);
+}
+
+function retryDelay(response, attempt, payload = null) {
   const retryAfter = Number(response?.headers.get('retry-after'));
   if (Number.isFinite(retryAfter) && retryAfter > 0) {
     return Math.min(retryAfter * 1000, 10_000);
+  }
+  const googleDelay = parseGoogleRetryMilliseconds(payload);
+  if (googleDelay !== null) {
+    return googleDelay;
   }
 
   return Math.min((250 * (2 ** attempt)) + Math.floor(Math.random() * 150), 5000);
@@ -84,7 +98,7 @@ export async function createEmbedding(text, {
       );
       if ((response.status === 429 || response.status >= 500) && attempt + 1 < maxAttempts) {
         lastError = error;
-        await wait(retryDelay(response, attempt));
+        await wait(retryDelay(response, attempt, payload));
         continue;
       }
       throw error;

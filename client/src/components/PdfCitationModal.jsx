@@ -27,6 +27,7 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
   const [renderingPage, setRenderingPage] = useState(false);
   const [highlightBoxes, setHighlightBoxes] = useState([]);
   const [highlightCount, setHighlightCount] = useState(0);
+  const [isScannedPage, setIsScannedPage] = useState(false);
   const [showPassage, setShowPassage] = useState(false);
 
   const stageRef = useRef(null);
@@ -216,6 +217,12 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
         await textLayer.render();
       }
 
+      const hasEmbeddedText = textContent.items.some((item) => item?.str && item.str.trim());
+      setIsScannedPage(!hasEmbeddedText);
+      if (!hasEmbeddedText && citationContent) {
+        setShowPassage(true);
+      }
+
       const matchedIndices = findMatchingTextIndices(
         textContent.items,
         citationContent,
@@ -324,6 +331,11 @@ function PdfCitationModalBody({ citation, viewerError, onClose }) {
               {highlightCount > 0 && (
                 <span className="pdf-highlight-status">
                   Citation highlighted on page
+                </span>
+              )}
+              {isScannedPage && (
+                <span className="pdf-highlight-status">
+                  Scanned page (OCR text in Supporting passage)
                 </span>
               )}
             </div>

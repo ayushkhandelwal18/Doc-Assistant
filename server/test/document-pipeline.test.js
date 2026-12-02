@@ -336,6 +336,10 @@ test('replacement activates only after indexing and failed replacements preserve
   const secondJob = await prisma.documentJob.findUnique({
     where: { documentVersionId: secondVersionId },
   });
+  await prisma.documentJob.update({
+    where: { id: secondJob.id },
+    data: { availableAt: new Date(0) },
+  });
   const secondClaim = await claimNextDocumentJob();
   assert.equal(secondClaim.id, secondJob.id);
   assert.equal((await prisma.document.findUnique({ where: { id: documentId } })).status, 'READY');

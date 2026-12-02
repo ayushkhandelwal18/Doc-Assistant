@@ -672,3 +672,170 @@ test('hybrid retrieval isolates evaluation fixtures unless explicitly included a
   assert.equal(isDummyOrTestDocument({ title: 'Bridge Specification', isEvaluationFixture: true }), true);
   assert.equal(isDummyOrTestDocument({ title: 'Bridge Specification', isEvaluationFixture: false }), false);
 });
+
+test('Variant A exact clause lookup finds mid-chunk clauses, overrides vector rank, and validates verbatim quotes', async () => {
+  const clauseChunkId = '11111111-1111-4111-8111-111111111111';
+  const vectorDistractorId = '22222222-2222-4222-8222-222222222222';
+  const contractDoc = makeDocument({ title: 'Conditions of Contract' });
+  const clauseChunk = makeChunk({
+    id: clauseChunkId,
+    chunkIndex: 3,
+    pageStart: 4,
+    pageEnd: 4,
+    clauseNumber: '13.4', // simulates a later clause sharing the same chunk
+    content: [
+      '13.3 Variation Procedure',
+      'If the Engineer requests a proposal prior to instructing a Variation, the Contractor shall respond within 14 days. The Contractor shall not delay execution of unaffected works.',
+      '13.4 Provisional Sums',
+    ].join('\n'),
+  });
+  const distractorChunk = makeChunk({
+    id: vectorDistractorId,
+    chunkIndex: 0,
+    pageStart: 1,
+    pageEnd: 1,
+    clauseNumber: '1.1',
+    content: 'General definitions and interpretation.',
+  });
+
+  const retrieval = await retrieveAccessibleChunks('What does Clause 13.3 say?', {
+    id: 'engineer-id',
+    role: 'ENGINEER',
+  }, {
+    embed: async () => [0.1, 0.2],
+    vectorStore: {
+      searchActiveVersions: async () => [
+        { score: 0.99, payload: { documentVersionId: activeVersionId, chunkIndex: 0 } },
+      ],
+    },
+    database: {
+      user: { findFirst: async () => ({ id: 'engineer-id', role: 'ENGINEER' }) },
+      package: { findFirst: async () => null },
+      document: { findMany: async () => [contractDoc] },
+      $queryRaw: async () => [],
+      documentChunk: {
+        findMany: async ({ where }) => {
+          if (where.clauseNumber) return []; // primary clauseNumber column doesn't match '13.3'
+          if (where.OR && where.documentVersionId) return [clauseChunk]; // fallback content match
+          if (where.OR) return [distractorChunk, clauseChunk];
+          return [];
+        },
+      },
+    },
+  });
+
+  assert.equal(retrieval.clauseNumber, '13.3');
+  assert.equal(retrieval.isExactClauseQuery, true);
+  assert.equal(retrieval.chunks[0].id, clauseChunkId);
+  assert.ok(retrieval.chunks[0].sources.includes('exact-clause'));
+
+  // Multi-sentence verbatim quote from Clause 13.3 validates cleanly, while non-verbatim multi-sentence still fails
+  const byId = new Map([[clauseChunkId, { ...clauseChunk, document: { title: 'Conditions of Contract' } }]]);
+  const verbatim = validateAnswerLine(
+    `If the Engineer requests a proposal prior to instructing a Variation, the Contractor shall respond within 14 days. The Contractor shall not delay execution of unaffected works. [[cite:${clauseChunkId}]]`,
+    byId,
+  );
+  assert.ok(verbatim);
+  assert.match(verbatim.text, /Conditions of Contract, Page 4/);
+  assert.equal(
+    validateAnswerLine(`Invented sentence one. Invented sentence two. [[cite:${clauseChunkId}]]`, byId),
+    null,
+  );
+});
+
+test('circular amendment rules exclude future-dated circulars and supersede older circulars', async () => {
+  const originalDoc = makeDocument({ title: 'Conditions of Contract' });
+  const oldCircularId = '33333333-3333-4333-8333-333333333333';
+  const oldVersionId = '33333333-3333-4333-8333-333333333334';
+  const latestCircularId = '44444444-4444-4444-8444-444444444444';
+  const latestVersionId = '44444444-4444-4444-8444-444444444445';
+  const futureCircularId = '55555555-5555-4555-8555-555555555555';
+  const futureVersionId = '55555555-5555-4555-8555-555555555556';
+
+  const oldCircular = makeDocument({
+    id: oldCircularId,
+    activeVersionId: oldVersionId,
+    type: 'CIRCULAR',
+    amendsDocumentId: documentId,
+    targetClauseNumber: '7.4',
+    effectiveDate: new Date('2025-02-01T00:00:00.000Z'),
+  });
+  const latestCircular = makeDocument({
+    id: latestCircularId,
+    activeVersionId: latestVersionId,
+    type: 'CIRCULAR',
+    amendsDocumentId: documentId,
+    targetClauseNumber: '7.4',
+    effectiveDate: new Date('2025-04-10T00:00:00.000Z'),
+  });
+  const futureCircular = makeDocument({
+    id: futureCircularId,
+    activeVersionId: futureVersionId,
+    type: 'CIRCULAR',
+    amendsDocumentId: documentId,
+    targetClauseNumber: '7.4',
+    effectiveDate: new Date('2099-01-01T00:00:00.000Z'),
+  });
+
+  const contractChunk = makeChunk({
+    id: originalChunkId,
+    clauseNumber: '7.5', // Clause 7.4 is mid-chunk!
+    content: '7.4 Time for Completion: 31 March.\n7.5 Delay Damages.',
+  });
+  const oldChunk = makeChunk({
+    id: '66666666-6666-4666-8666-666666666666',
+    documentId: oldCircularId,
+    documentVersionId: oldVersionId,
+    clauseNumber: '7.4',
+    content: 'Circular 01 amends Clause 7.4 to 15 April.',
+  });
+  const latestChunk = makeChunk({
+    id: '77777777-7777-4777-8777-777777777777',
+    documentId: latestCircularId,
+    documentVersionId: latestVersionId,
+    clauseNumber: '7.4',
+    content: 'Circular 02 amends Clause 7.4 to 30 April.',
+  });
+  const futureChunk = makeChunk({
+    id: '88888888-8888-4888-8888-888888888888',
+    documentId: futureCircularId,
+    documentVersionId: futureVersionId,
+    clauseNumber: '7.4',
+    content: 'Circular 03 future proposal 30 June.',
+  });
+
+  const retrieval = await retrieveAccessibleChunks('Has a circular changed the completion date?', {
+    id: 'engineer-id',
+    role: 'ENGINEER',
+  }, {
+    embed: async () => [0.5],
+    vectorStore: {
+      searchActiveVersions: async () => [
+        { score: 0.9, payload: { documentVersionId: oldVersionId, chunkIndex: 0 } },
+        { score: 0.85, payload: { documentVersionId: futureVersionId, chunkIndex: 0 } },
+        { score: 0.8, payload: { documentVersionId: activeVersionId, chunkIndex: 0 } },
+      ],
+    },
+    database: {
+      user: { findFirst: async () => ({ id: 'engineer-id', role: 'ENGINEER' }) },
+      package: { findFirst: async () => null },
+      document: { findMany: async () => [originalDoc, oldCircular, latestCircular, futureCircular] },
+      $queryRaw: async () => [],
+      documentChunk: {
+        findMany: async ({ where }) => {
+          if (where.documentVersionId?.in?.includes(latestVersionId)) return [latestChunk];
+          if (where.OR) return [oldChunk, futureChunk, contractChunk];
+          return [];
+        },
+      },
+    },
+  });
+
+  const returnedOld = retrieval.chunks.find((c) => c.documentId === oldCircularId);
+  const returnedFuture = retrieval.chunks.find((c) => c.documentId === futureCircularId);
+  const returnedLatest = retrieval.chunks.find((c) => c.documentId === latestCircularId);
+
+  assert.equal(returnedOld?.amendmentStatus, 'superseded');
+  assert.equal(returnedFuture?.amendmentStatus, 'not-yet-effective');
+  assert.ok(returnedLatest, 'Latest effective circular must be attached');
+});
