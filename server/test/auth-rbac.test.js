@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import bcrypt from 'bcryptjs';
 import { after, before, test } from 'node:test';
 import app from '../src/app.js';
 import { prisma } from '../src/config/prisma.js';
@@ -8,6 +9,8 @@ let server;
 let baseUrl;
 let seededDocuments = [];
 let documentIds = {};
+let createdTestPackageId;
+let createdTestUserId;
 
 async function request(path, { method = 'GET', cookie, body } = {}) {
   const headers = {};
@@ -31,6 +34,7 @@ async function request(path, { method = 'GET', cookie, body } = {}) {
     response,
     data: text ? JSON.parse(text) : null,
     cookie: response.headers.get('set-cookie')?.split(';', 1)[0],
+    setCookieHeader: response.headers.get('set-cookie'),
   };
 }
 
@@ -88,6 +92,14 @@ after(async () => {
     });
   }
 
+  if (createdTestPackageId) {
+    await prisma.package.delete({ where: { id: createdTestPackageId } });
+  }
+
+  if (createdTestUserId) {
+    await prisma.user.delete({ where: { id: createdTestUserId } });
+  }
+
   if (server) {
     await new Promise((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()));
@@ -107,6 +119,8 @@ test('authentication and role-based package access', async (t) => {
     assert.equal(result.data.user.isDemoAccount, true);
     assert.equal(result.data.user.passwordHash, undefined);
     assert.match(result.cookie, /^infradocs_session=/);
+    assert.match(result.setCookieHeader, /HttpOnly/i);
+    assert.match(result.setCookieHeader, /SameSite=Lax/i);
     sessions.admin = result.cookie;
   });
 
@@ -136,6 +150,11 @@ test('authentication and role-based package access', async (t) => {
     const result = await request('/api/auth/me');
     assert.equal(result.response.status, 401);
     assert.equal(result.data.error, 'Authentication required.');
+
+    const invalidToken = await request('/api/auth/me', {
+      cookie: 'infradocs_session=not-a-valid-token',
+    });
+    assert.equal(invalidToken.response.status, 401);
   });
 
   await t.test('engineers see only assigned packages and documents', async () => {
@@ -144,7 +163,9 @@ test('authentication and role-based package access', async (t) => {
     assert.deepEqual(packages.data.packages.map((item) => item.code), ['PKG-01']);
 
     const documents = await request('/api/documents', { cookie });
-    assert.deepEqual(documents.data.documents.map((item) => item.id), [documentIds.own]);
+    const accessibleDocumentIds = new Set(documents.data.documents.map((item) => item.id));
+    assert.equal(accessibleDocumentIds.has(documentIds.own), true);
+    assert.equal(accessibleDocumentIds.has(documentIds.other), false);
 
     const restrictedDocument = await request(`/api/documents/${documentIds.other}`, { cookie });
     assert.equal(restrictedDocument.response.status, 404);
@@ -156,6 +177,73 @@ test('authentication and role-based package access', async (t) => {
       result.data.packages.map((item) => item.code),
       ['PKG-01', 'PKG-02', 'PKG-03'],
     );
+
+    const documents = await request('/api/documents', { cookie: sessions.headOffice });
+    const accessibleDocumentIds = new Set(documents.data.documents.map((document) => document.id));
+    assert.equal(accessibleDocumentIds.has(documentIds.own), true);
+    assert.equal(accessibleDocumentIds.has(documentIds.other), true);
+  });
+
+  await t.test('only admins can create and update packages', async () => {
+    const engineerResult = await request('/api/packages', {
+      method: 'POST',
+      cookie: sessions['engineer1@gmail.com'],
+      body: { code: 'PKG-TEST-RBAC', name: 'Temporary test package' },
+    });
+    assert.equal(engineerResult.response.status, 403);
+
+    const engineerUpdate = await request('/api/packages/00000000-0000-4000-8000-000000000001', {
+      method: 'PATCH',
+      cookie: sessions['engineer1@gmail.com'],
+      body: { name: 'Unauthorized package edit' },
+    });
+    assert.equal(engineerUpdate.response.status, 403);
+
+    const adminResult = await request('/api/packages', {
+      method: 'POST',
+      cookie: sessions.admin,
+      body: { code: 'PKG-TEST-RBAC', name: 'Temporary test package' },
+    });
+    assert.equal(adminResult.response.status, 201);
+    createdTestPackageId = adminResult.data.package.id;
+
+    const updateResult = await request(`/api/packages/${createdTestPackageId}`, {
+      method: 'PATCH',
+      cookie: sessions.admin,
+      body: { name: 'Updated temporary test package' },
+    });
+    assert.equal(updateResult.response.status, 200);
+    assert.equal(updateResult.data.package.name, 'Updated temporary test package');
+  });
+
+  await t.test('admins can create package-scoped engineers without exposing hashes', async () => {
+    const body = {
+      email: `rbac-test-${Date.now()}@example.com`,
+      fullName: 'Temporary RBAC Test Engineer',
+      password: 'temporary-password-123',
+      packageCodes: ['PKG-01', 'PKG-03'],
+    };
+
+    const engineerResult = await request('/api/admin/users', {
+      method: 'POST',
+      cookie: sessions['engineer1@gmail.com'],
+      body,
+    });
+    assert.equal(engineerResult.response.status, 403);
+
+    const adminResult = await request('/api/admin/users', {
+      method: 'POST',
+      cookie: sessions.admin,
+      body,
+    });
+    assert.equal(adminResult.response.status, 201);
+    assert.equal(adminResult.data.user.role, 'ENGINEER');
+    assert.equal(adminResult.data.user.passwordHash, undefined);
+    assert.deepEqual(
+      adminResult.data.user.assignedPackages.map(({ package: packageRecord }) => packageRecord.code).sort(),
+      ['PKG-01', 'PKG-03'],
+    );
+    createdTestUserId = adminResult.data.user.id;
   });
 
   await t.test('engineers and Head Office cannot access admin user management', async () => {
@@ -167,6 +255,11 @@ test('authentication and role-based package access', async (t) => {
     });
     assert.equal(engineerResult.response.status, 403);
     assert.equal(headOfficeResult.response.status, 403);
+
+    const adminFeedback = await request('/api/admin/feedback', { cookie: sessions.admin });
+    const headOfficeFeedback = await request('/api/admin/feedback', { cookie: sessions.headOffice });
+    assert.equal(adminFeedback.response.status, 200);
+    assert.equal(headOfficeFeedback.response.status, 403);
   });
 
   await t.test('user and login responses never include password hashes', async () => {
@@ -205,6 +298,21 @@ test('authentication and role-based package access', async (t) => {
     );
   });
 
+  await t.test('demo passwords are stored as bcrypt hashes', async () => {
+    const emails = demoUsers.map((user) => user.email);
+    const storedUsers = await prisma.user.findMany({
+      where: { email: { in: emails } },
+      select: { email: true, passwordHash: true },
+    });
+
+    for (const demoUser of demoUsers) {
+      const storedUser = storedUsers.find((user) => user.email === demoUser.email);
+      assert.notEqual(storedUser.passwordHash, demoUser.password);
+      assert.match(storedUser.passwordHash, /^\$2[aby]\$12\$/);
+      assert.equal(await bcrypt.compare(demoUser.password, storedUser.passwordHash), true);
+    }
+  });
+
   await t.test('admin cannot grant an elevated role through engineer creation', async () => {
     const result = await request('/api/admin/users', {
       method: 'POST',
@@ -218,5 +326,54 @@ test('authentication and role-based package access', async (t) => {
       },
     });
     assert.equal(result.response.status, 400);
+
+    const publicRegistration = await request('/api/auth/register', {
+      method: 'POST',
+      body: {
+        email: 'public-admin@example.com',
+        password: 'safe-password-123',
+        role: 'ADMIN',
+      },
+    });
+    assert.equal(publicRegistration.response.status, 404);
+  });
+
+  await t.test('demo seed refuses to run in production', async () => {
+    const originalNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await assert.rejects(
+        seedDemoAccounts(),
+        /Development demo accounts must never be seeded in production\./,
+      );
+    } finally {
+      if (originalNodeEnv === undefined) {
+        delete process.env.NODE_ENV;
+      } else {
+        process.env.NODE_ENV = originalNodeEnv;
+      }
+    }
+  });
+
+  await t.test('login rate limit returns a safe 429 response', async () => {
+    const allowedAttempts = [];
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      allowedAttempts.push(await login('admin@gmail.com', 'incorrect-password'));
+    }
+    assert.ok(allowedAttempts.every((result) => result.response.status === 401));
+
+    const limitedAttempt = await login('admin@gmail.com', 'incorrect-password');
+    assert.equal(limitedAttempt.response.status, 429);
+    assert.equal(limitedAttempt.data.error, 'Too many login attempts. Please try again later.');
+  });
+
+  await t.test('logout clears the HttpOnly session cookie', async () => {
+    const result = await request('/api/auth/logout', {
+      method: 'POST',
+      cookie: sessions.admin,
+    });
+    assert.equal(result.response.status, 204);
+    assert.match(result.setCookieHeader, /infradocs_session=;/);
+    assert.match(result.setCookieHeader, /HttpOnly/i);
   });
 });

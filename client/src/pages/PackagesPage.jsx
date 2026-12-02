@@ -10,6 +10,9 @@ export default function PackagesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [editingId, setEditingId] = useState('');
+  const [editForm, setEditForm] = useState({ name: '', description: '' });
+  const [editError, setEditError] = useState('');
   const { data, loading, error: loadError } = useApiResource('/packages', refreshKey);
   const packages = data?.packages ?? [];
 
@@ -28,6 +31,32 @@ export default function PackagesPage() {
       setError(requestError.message);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  function startEditing(packageRecord) {
+    setEditingId(packageRecord.id);
+    setEditForm({
+      name: packageRecord.name,
+      description: packageRecord.description ?? '',
+    });
+    setEditError('');
+  }
+
+  async function handleUpdate(event, packageId) {
+    event.preventDefault();
+    setEditError('');
+
+    try {
+      await apiRequest(`/packages/${packageId}`, {
+        method: 'PATCH',
+        body: editForm,
+      });
+      setEditingId('');
+      setNotice('Package details updated.');
+      setRefreshKey((current) => current + 1);
+    } catch (requestError) {
+      setEditError(requestError.message);
     }
   }
 
@@ -101,9 +130,48 @@ export default function PackagesPage() {
                   <span className="package-symbol" aria-hidden="true">⌂</span>
                   <span className="package-code">{packageRecord.code}</span>
                 </div>
-                <h2>{packageRecord.name}</h2>
-                <p>{packageRecord.description || 'No description provided.'}</p>
-                <span className="package-link">Package workspace <span aria-hidden="true">→</span></span>
+                {editingId === packageRecord.id ? (
+                  <form className="package-edit-form" onSubmit={(event) => handleUpdate(event, packageRecord.id)}>
+                    <label>
+                      Package name
+                      <input
+                        value={editForm.name}
+                        onChange={(event) => setEditForm({ ...editForm, name: event.target.value })}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Description
+                      <input
+                        value={editForm.description}
+                        onChange={(event) => setEditForm({ ...editForm, description: event.target.value })}
+                      />
+                    </label>
+                    {editError && <p className="inline-error" role="alert">{editError}</p>}
+                    <div className="package-edit-actions">
+                      <button className="button button-primary" type="submit">Save changes</button>
+                      <button className="button button-quiet" type="button" onClick={() => setEditingId('')}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <h2>{packageRecord.name}</h2>
+                    <p>{packageRecord.description || 'No description provided.'}</p>
+                    {user.role === 'ADMIN' ? (
+                      <button
+                        className="package-link package-edit-button"
+                        type="button"
+                        onClick={() => startEditing(packageRecord)}
+                      >
+                        Edit package details <span aria-hidden="true">↗</span>
+                      </button>
+                    ) : (
+                      <span className="package-link">Package workspace <span aria-hidden="true">→</span></span>
+                    )}
+                  </>
+                )}
               </article>
             ))}
           </div>

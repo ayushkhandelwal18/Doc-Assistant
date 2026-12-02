@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth.js';
 import { roleHomePath } from '../components/roleRoutes.js';
 
@@ -16,6 +16,7 @@ function BrandMark() {
 
 export default function LoginPage() {
   const { user, ready, login } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -118,6 +119,9 @@ export default function LoginPage() {
                 <span aria-hidden="true">!</span>
                 {error}
               </div>
+            )}
+            {location.state?.notice && (
+              <p className="form-notice" role="status">{location.state.notice}</p>
             )}
 
             <button className="button button-primary login-submit" type="submit" disabled={submitting}>

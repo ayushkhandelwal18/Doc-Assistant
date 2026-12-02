@@ -10,6 +10,8 @@ import FeedbackPage from './pages/FeedbackPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import PackagesPage from './pages/PackagesPage.jsx';
 import AdminUsersPage from './pages/AdminUsersPage.jsx';
+import AdminDocumentsPage from './pages/AdminDocumentsPage.jsx';
+import ChatPage from './pages/ChatPage.jsx';
 import './App.css';
 
 function LoginRoute() {
@@ -47,11 +49,20 @@ function ApplicationRoutes() {
           <Route path="engineer" element={<RoleDashboard role="ENGINEER" />} />
           <Route path="packages" element={<PackagesPage />} />
           <Route path="documents" element={<DocumentsPage />} />
+          <Route path="chat" element={<ChatPage />} />
           <Route
             path="admin/users"
             element={(
               <RequireRole roles={['ADMIN']}>
                 <AdminUsersPage />
+              </RequireRole>
+            )}
+          />
+          <Route
+            path="admin/documents"
+            element={(
+              <RequireRole roles={['ADMIN']}>
+                <AdminDocumentsPage />
               </RequireRole>
             )}
           />

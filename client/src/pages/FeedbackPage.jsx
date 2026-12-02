@@ -2,7 +2,10 @@ import { useApiResource } from '../hooks/useApiResource.js';
 
 export default function FeedbackPage() {
   const { data, loading, error } = useApiResource('/admin/feedback');
+  const { data: evaluationData, loading: evaluationLoading, error: evaluationError } = useApiResource('/admin/evaluations');
   const feedback = data?.feedback ?? [];
+  const evaluation = evaluationData?.evaluation;
+  const metrics = evaluation?.metrics ?? {};
 
   return (
     <div className="page-stack">
@@ -28,7 +31,7 @@ export default function FeedbackPage() {
           <div className="table-scroll">
             <table>
               <thead>
-                <tr><th>Comment</th><th>Rating</th><th>Submitted by</th><th>Document</th><th>Date</th></tr>
+                <tr><th>Feedback</th><th>Rating</th><th>Submitted by</th><th>Conversation / document</th><th>Answer</th><th>Date</th></tr>
               </thead>
               <tbody>
                 {feedback.map((item) => (
@@ -36,13 +39,56 @@ export default function FeedbackPage() {
                     <td>{item.comment || '—'}</td>
                     <td>{item.rating ?? '—'}</td>
                     <td>{item.user.fullName}</td>
-                    <td>{item.document?.title || 'Workspace feedback'}</td>
+                    <td>{item.conversation?.title || item.document?.title || 'Workspace feedback'}</td>
+                    <td>{item.message?.content || '—'}</td>
                     <td>{new Date(item.createdAt).toLocaleDateString()}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+      <section className="data-panel evaluation-report">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">GROUNDED RAG QUALITY</p>
+            <h2>Evaluation report</h2>
+          </div>
+          {evaluation && (
+            <span className="count-chip">
+              {evaluation.evaluatedCases}/{evaluation.totalCases} evaluated
+            </span>
+          )}
+        </div>
+        {evaluationLoading && <p className="state-message">Loading evaluation results…</p>}
+        {!evaluationLoading && evaluationError && (
+          <p className="state-message state-error" role="alert">{evaluationError}</p>
+        )}
+        {!evaluationLoading && !evaluationError && evaluation && (
+          <>
+            <p className="state-message">
+              {evaluation.pendingHumanAnnotation} cases need document-grounded human annotation.
+              {evaluation.liveGeminiConfigured
+                ? ' A Gemini key is configured; this report records only evaluations actually run.'
+                : ' Gemini is not configured; no live generation was attempted.'}
+            </p>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr><th>Metric</th><th>Score</th></tr>
+                </thead>
+                <tbody>
+                  {Object.entries(metrics).map(([name, value]) => (
+                    <tr key={name}>
+                      <td>{name.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)}</td>
+                      <td>{value === null ? 'Not evaluated' : `${Math.round(value * 100)}%`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

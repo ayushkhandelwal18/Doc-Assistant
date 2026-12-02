@@ -1,0 +1,467 @@
+{
+  "createdAt": "2026-12-02T07:14:03.952Z",
+  "annotationStatus": "20 cases are grounded in the current READY ISO/IEC 27001:2022 document; unsupported scenarios remain blocked for human annotation.",
+  "totalCases": 25,
+  "evaluatedCases": 20,
+  "pendingHumanAnnotation": 5,
+  "skippedCases": 0,
+  "errorCases": 0,
+  "liveGeminiConfigured": true,
+  "liveGeminiCalls": 19,
+  "metrics": {
+    "correctDocumentTop5": 1,
+    "correctPageTop5": 1,
+    "citationAccuracy": 0.95,
+    "citationCompleteness": 0.95,
+    "expectedFactCoverage": 0.7777777777777778,
+    "answerFaithfulness": 0.8,
+    "unanswerableHandling": 1,
+    "amendmentHandling": null,
+    "accessControlViolation": 0
+  },
+  "metricCounts": {
+    "correctDocumentTop5": {
+      "passed": 18,
+      "evaluated": 18
+    },
+    "correctPageTop5": {
+      "passed": 18,
+      "evaluated": 18
+    },
+    "citationAccuracy": {
+      "passed": 19,
+      "evaluated": 20
+    },
+    "citationCompleteness": {
+      "passed": 19,
+      "evaluated": 20
+    },
+    "expectedFactCoverage": {
+      "passed": 14,
+      "evaluated": 18
+    },
+    "answerFaithfulness": {
+      "passed": 16,
+      "evaluated": 20
+    },
+    "unanswerableHandling": {
+      "passed": 2,
+      "evaluated": 2
+    },
+    "amendmentHandling": {
+      "passed": 0,
+      "evaluated": 0
+    },
+    "accessControlViolation": {
+      "passed": 0,
+      "evaluated": 20
+    }
+  },
+  "cases": [
+    {
+      "id": "eval-001",
+      "scenarioType": "basic-document-question",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-002",
+      "scenarioType": "exact-clause-retrieval",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-003",
+      "scenarioType": "security-event-evidence",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": false,
+        "answerFaithfulness": false,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-004",
+      "scenarioType": "disruption-handling",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-005",
+      "scenarioType": "ict-continuity-readiness",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-006",
+      "scenarioType": "legal-requirements",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-007",
+      "scenarioType": "privacy-and-pii",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": false,
+        "answerFaithfulness": false,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-008",
+      "scenarioType": "physical-environmental-threats",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-009",
+      "scenarioType": "secure-areas",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-010",
+      "scenarioType": "clear-desk-and-screen",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-011",
+      "scenarioType": "equipment-siting",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-012",
+      "scenarioType": "off-premises-assets",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-013",
+      "scenarioType": "data-leakage-prevention",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": false,
+        "answerFaithfulness": false,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-014",
+      "scenarioType": "information-backup",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-015",
+      "scenarioType": "cryptography-and-key-management",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-016",
+      "scenarioType": "secure-development-life-cycle",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-017",
+      "scenarioType": "head-office-access",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": false,
+        "citationCompleteness": false,
+        "expectedFactCoverage": false,
+        "answerFaithfulness": false,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 0
+    },
+    {
+      "id": "eval-018",
+      "scenarioType": "admin-access",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": true,
+        "correctPageTop5": true,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": true,
+        "answerFaithfulness": true,
+        "unanswerableHandling": null,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 1
+    },
+    {
+      "id": "eval-019",
+      "scenarioType": "unanswerable-project-specific-date",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": true,
+      "metrics": {
+        "correctDocumentTop5": null,
+        "correctPageTop5": null,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": null,
+        "answerFaithfulness": true,
+        "unanswerableHandling": true,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 8,
+      "citationCount": 0
+    },
+    {
+      "id": "eval-020",
+      "scenarioType": "restricted-package-isolation",
+      "status": "evaluated",
+      "liveGeminiCallAttempted": false,
+      "metrics": {
+        "correctDocumentTop5": null,
+        "correctPageTop5": null,
+        "citationAccuracy": true,
+        "citationCompleteness": true,
+        "expectedFactCoverage": null,
+        "answerFaithfulness": true,
+        "unanswerableHandling": true,
+        "amendmentHandling": null,
+        "accessControlViolation": false
+      },
+      "retrievalCount": 0,
+      "citationCount": 0
+    },
+    {
+      "id": "eval-021",
+      "scenarioType": "restricted-mom-isolation",
+      "status": "needs-human-annotation"
+    },
+    {
+      "id": "eval-022",
+      "scenarioType": "circular-amended-clause",
+      "status": "needs-human-annotation"
+    },
+    {
+      "id": "eval-023",
+      "scenarioType": "multiple-amendments-effective-dates",
+      "status": "needs-human-annotation"
+    },
+    {
+      "id": "eval-024",
+      "scenarioType": "active-document-replacement",
+      "status": "needs-human-annotation"
+    },
+    {
+      "id": "eval-025",
+      "scenarioType": "ocr-page-citation",
+      "status": "needs-human-annotation"
+    }
+  ]
+}

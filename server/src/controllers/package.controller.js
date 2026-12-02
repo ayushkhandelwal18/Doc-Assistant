@@ -59,3 +59,21 @@ export async function createPackage(request, response) {
     throw error;
   }
 }
+
+export async function updatePackage(request, response) {
+  try {
+    const packageRecord = await prisma.package.update({
+      where: { id: request.params.packageId },
+      data: request.body,
+      select: packageSelect,
+    });
+
+    response.status(200).json({ package: packageRecord });
+  } catch (error) {
+    if (error?.code === 'P2025') {
+      throw new HttpError(404, 'Package not found.');
+    }
+
+    throw error;
+  }
+}

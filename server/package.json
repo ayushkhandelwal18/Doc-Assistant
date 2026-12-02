@@ -10,7 +10,9 @@
     "prisma:validate": "prisma validate",
     "db:seed": "node prisma/seed.js",
     "db:deploy": "prisma migrate deploy",
-    "test:api": "node --test"
+    "test:api": "node --test --test-concurrency=1",
+    "evaluate:chat": "node scripts/evaluate-chat.js",
+    "worker": "node src/workers/document-worker.js"
   },
   "dependencies": {
     "@prisma/client": "^6.12.0",
@@ -23,6 +25,7 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
+    "multer": "^2.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

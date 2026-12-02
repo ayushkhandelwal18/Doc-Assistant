@@ -40,8 +40,18 @@ export default function DocumentsPage() {
               <tbody>
                 {documents.map((document) => (
                   <tr key={document.id}>
-                    <td><strong>{document.title}</strong></td>
-                    <td>{document.package.code}</td>
+                    <td>
+                      <div className="document-title-cell">
+                        <strong>{document.title}</strong>
+                        {document.isEvaluationFixture && (
+                          <span className="status-tag status-evaluation">Evaluation fixture</span>
+                        )}
+                        {!document.isEvaluationFixture && document.isDummyContent && (
+                          <span className="status-tag status-dummy">Test / Dummy</span>
+                        )}
+                      </div>
+                    </td>
+                    <td>{document.isGlobal ? 'All Packages' : document.packages?.map(({ code }) => code).join(', ') || document.package?.code || '—'}</td>
                     <td>{document.type.replaceAll('_', ' ')}</td>
                     <td><span className={`status-tag status-${document.status.toLowerCase()}`}>{document.status}</span></td>
                     <td>{new Date(document.updatedAt).toLocaleDateString()}</td>

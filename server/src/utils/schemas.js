@@ -4,7 +4,9 @@ const emailSchema = z.string().trim().email().max(254).transform((email) => emai
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1).max(72),
+  password: z.string()
+    .min(1)
+    .refine((password) => Buffer.byteLength(password, 'utf8') <= 72, 'Password is too long.'),
 }).strict();
 
 export const createEngineerSchema = z.object({
@@ -21,6 +23,11 @@ export const createPackageSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(500).optional(),
 }).strict();
+
+export const updatePackageSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+}).strict().refine((values) => Object.keys(values).length > 0);
 
 export const uuidParamsSchema = z.object({
   packageId: z.string().uuid().optional(),
