@@ -466,24 +466,27 @@ InfraDocs/
 ├── .env.example                            # Multi-service environment template (no secrets)
 ├── .gitignore                              # Excludes .env*, node_modules, .venv, uploads, sample-pdfs, /submission/
 ├── README.md                               # Project documentation
-├── SUBMISSION_CLEANUP_AUDIT.md             # Repository file audit
 ├── compose.yaml                            # Local Docker services (postgres, qdrant, pdf-service)
 ├── start-dev.mjs                           # Local multi-service startup script
 ├── start-infradocs.ps1                     # Windows PowerShell wrapper for start-dev.mjs
 ├── docs/
-│   └── screenshots/                        # Hosted UI screenshots
+│   └── screenshots/                        # 15 hosted UI and chat workflow screenshots
 ├── client/                                 # React + Vite + PDF.js frontend (Vercel root)
 │   ├── .env.example
 │   ├── .gitignore
 │   ├── eslint.config.js
 │   ├── index.html
 │   ├── package.json
+│   ├── package-lock.json
 │   ├── vercel.json                         # SPA route rewrite config
 │   ├── vite.config.js
 │   ├── public/
+│   │   └── favicon.svg
 │   ├── src/
 │   │   ├── App.jsx                         # Role-guarded routes
-│   │   ├── App.css / index.css             # Styling and layout tokens
+│   │   ├── App.css                         # Workspace component styles
+│   │   ├── index.css                       # Global design tokens
+│   │   ├── main.jsx
 │   │   ├── auth/                           # Session provider and hooks
 │   │   ├── components/                     # AppShell, ProtectedRoute, PdfCitationModal, roleRoutes
 │   │   ├── hooks/                          # useApiResource polling/fetch hook
@@ -495,25 +498,31 @@ InfraDocs/
 │   ├── Dockerfile
 │   ├── main.py                             # /health and Bearer-protected /extract endpoints
 │   ├── requirements.txt
-│   └── tests/test_extraction.py            # Python PDF/OCR tests (3 tests)
+│   └── tests/
+│       └── test_extraction.py              # Python PDF/OCR tests (3 tests)
 └── server/                                 # Node.js + Express + Prisma backend (Render Web root)
     ├── .env.example
     ├── .env.compose.example
     ├── package.json
+    ├── package-lock.json
     ├── evaluation/                         # 25-case benchmark dataset, schema, Q&A reference & reports
+    │   └── reports/                        # Dated evaluation outputs
     ├── prisma/
     │   ├── schema.prisma
     │   ├── seed.js                         # Dev-only demo users & packages
     │   └── migrations/                     # PostgreSQL migrations
     ├── scripts/                            # Sample PDF generator, corpus seeder, evaluator & cloud migration scripts
+    │   └── lib/
     ├── src/
-    │   ├── app.js / server.js              # Express setup, startup lock recovery & HTTP listener
+    │   ├── app.js                          # Express app setup and middleware
+    │   ├── server.js                       # Startup lock recovery and HTTP listener
     │   ├── config/                         # env.js, prisma.js
     │   ├── controllers/                    # Request handlers for auth, packages, documents, chat, admin, health
     │   ├── middleware/                     # Auth, RBAC, multer upload, Zod validation, error handling
     │   ├── routes/                         # /api/* routers
     │   ├── services/                       # Hybrid retrieval, Gemini clients, Qdrant, B2/local storage, chunking, runner
     │   ├── utils/                          # Schemas, document access helpers, redacted diagnostics, http errors
-    │   └── workers/document-worker.js      # Optional CLI worker fallback
+    │   └── workers/
+    │       └── document-worker.js          # Optional CLI worker fallback
     └── test/                               # Backend API and unit tests (63 tests)
 ```
