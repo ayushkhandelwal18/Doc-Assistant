@@ -1,467 +1,459 @@
 # InfraDocs – Infrastructure Document Intelligence
 
-**InfraDocs** is a grounded Retrieval-Augmented Generation (RAG) workspace built for highway and civil infrastructure engineering teams. It answers technical, contractual, and quality-assurance questions **strictly from authorized project PDFs**, enforces package-level access control before retrieval, quotes exact clauses verbatim (**Variant A**), applies the latest effective circular amendments, isolates scanned OCR pages, preserves multi-row engineering tables, and opens cited pages with exact passage highlighting inside an integrated PDF.js viewer.
+**InfraDocs** is a grounded Retrieval-Augmented Generation (RAG) workspace built for highway and civil infrastructure engineering teams. It answers technical, contractual, quality-assurance, and meeting-record questions **strictly from authorized project PDFs**, enforces server-side package access control prior to retrieval, quotes exact clauses verbatim (**Variant A**), resolves circular amendment precedence by effective date, extracts multi-row tables and scanned OCR pages, and opens cited pages inside an integrated PDF.js viewer with exact passage highlighting.
 
 ---
 
 ## Table of Contents
 
-1. [Project Overview & Problem Statement](#1-project-overview--problem-statement)
-2. [Assignment Requirements & Compliance](#2-assignment-requirements--compliance)
-3. [Key Features](#3-key-features)
-4. [Technology Stack](#4-technology-stack)
-5. [System Architecture](#5-system-architecture)
-6. [Repository Structure](#6-repository-structure)
-7. [Database Design & Prisma Models](#7-database-design--prisma-models)
-8. [RAG Pipeline Explained Step by Step](#8-rag-pipeline-explained-step-by-step)
-9. [Document Upload, Indexing, Retrieval & Replacement Workflows](#9-document-upload-indexing-retrieval--replacement-workflows)
-10. [Authentication & Authorization Model](#10-authentication--authorization-model)
-11. [Local Setup Instructions (From Scratch)](#11-local-setup-instructions-from-scratch)
-12. [Environment Variables Reference](#12-environment-variables-reference)
-13. [Admin-Triggered Manual Indexing Architecture](#13-admin-triggered-manual-indexing-architecture)
-14. [Cloud Deployment Guide](#14-cloud-deployment-guide)
-15. [Testing Instructions & Verified Results](#15-testing-instructions--verified-results)
-16. [Evaluation Methodology & 25-Question Dataset](#16-evaluation-methodology--25-question-dataset)
-17. [Known Limitations & Current Deployment Status](#17-known-limitations--current-deployment-status)
-18. [Development Demo Credentials](#18-development-demo-credentials)
-19. [Demo Instructions & Submission Checklist](#19-demo-instructions--submission-checklist)
-20. [Future Improvements](#20-future-improvements)
+1. [Project Overview](#1-project-overview)
+2. [Live Hosted Application](#2-live-hosted-application)
+3. [Demo Login Credentials](#3-demo-login-credentials)
+4. [Features & Live UI Screenshots](#4-features--live-ui-screenshots)
+5. [Architecture](#5-architecture)
+6. [End-to-End Workflow](#6-end-to-end-workflow)
+7. [Technology Stack](#7-technology-stack)
+8. [How to Use the Hosted Application](#8-how-to-use-the-hosted-application)
+9. [Local Docker Setup](#9-local-docker-setup)
+10. [Required Credentials](#10-required-credentials)
+11. [Environment Variable Configuration](#11-environment-variable-configuration)
+12. [Sample PDFs & Document Import](#12-sample-pdfs--document-import)
+13. [Tests & Evaluation Results](#13-tests--evaluation-results)
+14. [Limitations & Deployment Notes](#14-limitations--deployment-notes)
+15. [Repository Structure](#15-repository-structure)
 
 ---
 
-## 1. Project Overview & Problem Statement
+## 1. Project Overview
 
-Large infrastructure projects span hundreds of pages across Conditions of Contract, Technical Specifications, Quality Assurance Manuals, Geotechnical/Drainage/Pavement/Bridge Design Reports, Package Minutes of Meeting (MOMs), and sequential Policy Circulars. Engineers lose hours searching PDFs manually, and general-purpose AI chatbots frequently:
-- Hallucinate technical values when project clauses are absent.
-- Cite superseded clauses instead of later amending circulars.
-- Leak package-restricted MOMs or confidential reports across engineering teams.
-- Fail on low-similarity exact clause queries (e.g. `What does Clause 13.3 say?`), scanned pages, or split multi-row tables.
+### What InfraDocs Does
+InfraDocs transforms multi-hundred-page infrastructure documentation—Conditions of Contract, Technical Specifications, Quality Assurance Manuals, Geotechnical/Hydrology/Pavement/Bridge reports, Package Minutes of Meeting (MOMs), and sequential Policy Circulars—into a traceable, permission-aware Q&A and document verification system.
 
-**InfraDocs** solves these problems by coupling PostgreSQL + Qdrant hybrid retrieval, Python PyMuPDF/Tesseract PDF extraction, strict server-side package RBAC, Admin-controlled document lifecycle management, and PDF.js citation verification into a unified full-stack application.
+### Problem It Solves
+Engineering teams reviewing large project repositories face four recurring failure modes when using generic search tools or ungrounded LLM chatbots:
+- **Hallucinated numerical specs:** Generic models invent clauses or safety limits when documentation is absent or ambiguous.
+- **Outdated rules from superseded circulars:** Sequential circulars modify base contract dates, binder grades, or curing durations; answering from the base contract alone causes compliance failures.
+- **Cross-package data leakage:** Package-specific MOMs or site findings (e.g., `PKG-02` vs. `PKG-01`) must never leak to engineers assigned to another package.
+- **Missed exact clauses, tables, and scanned addenda:** Pure vector similarity often misses exact alphanumeric clause lookups (`Clause 13.3`, `Clause 1704`, `Section 15.29`), splits multi-row QC tables across chunks, or skips scanned bitmap pages.
 
----
-
-## 2. Assignment Requirements & Compliance
-
-| Requirement | How InfraDocs Satisfies It | Primary Implementation |
+### Intended Users & Main Use Cases
+| Role | Primary Intended Users | Main Use Cases |
 | --- | --- | --- |
-| **1. Grounded Project-Only Q&A** | Restricts answers to retrieved database chunks with mandatory `[[cite:UUID]]` markers; outputs an exact insufficient-evidence refusal when unsupported. | [`server/src/services/chat.service.js`](server/src/services/chat.service.js) |
-| **2. Exact Citations `[Doc, Page]` + Viewer** | Resolves printed page footers (`resolveCitationPageNumber`), validates UUID markers, and opens the exact page in a custom PDF.js modal with TextLayer highlights. | [`client/src/components/PdfCitationModal.jsx`](client/src/components/PdfCitationModal.jsx) |
-| **3. Circular Amendments & Precedence** | Tracks `amendsDocumentId`, `targetClauseNumber`, and `effectiveDate`; selects latest circular where `effectiveDate <= today`, skips future-dated drafts (`not-yet-effective`), and cites both original & amending documents. | [`server/src/services/hybrid-retrieval.service.js`](server/src/services/hybrid-retrieval.service.js) |
-| **4. Package RBAC & Head Office Scope** | Resolves authorized `activeVersionId` sets inside PostgreSQL and filters Qdrant/FTS queries prior to Gemini context creation (`ENGINEER` scoped to assigned packages + global; `HEAD_OFFICE` & `ADMIN` across all packages). | [`server/src/utils/document-access.js`](server/src/utils/document-access.js) |
-| **5. Extraction, Tables & Scanned OCR** | FastAPI service runs PyMuPDF `page.find_tables()` (atomic tables up to 12,000 chars) and 300 DPI Tesseract OCR on pages with `< 50` visible text characters (isolated single-page OCR chunks). | [`pdf-service/main.py`](pdf-service/main.py), [`server/src/services/document-chunking.service.js`](server/src/services/document-chunking.service.js) |
-| **6. Safe Document Replacement** | Uploading a replacement keeps the active `READY` version live during indexing, swaps `activeVersionId` atomically on success, and deletes superseded Qdrant vectors (`0` leakage of old text). | [`server/src/services/document-processing.service.js`](server/src/services/document-processing.service.js) |
-| **7. Manual Admin Indexing & Statuses** | Uploads enter `QUEUED`; Admin clicks **Process / Start Indexing** (`POST /api/documents/:documentId/process`) to transition `QUEUED → PROCESSING → READY / FAILED` with duplicate-click guards and non-flickering status polling. | [`server/src/services/document-indexing-runner.service.js`](server/src/services/document-indexing-runner.service.js) |
-| **8. Multi-Turn Chat, Feedback & Document Preview** | Preserves conversation history across turns, streams SSE tokens, records ratings/comments, and allows clicking any row on `/documents` to open the original PDF.js viewer. | [`client/src/pages/ChatPage.jsx`](client/src/pages/ChatPage.jsx), [`client/src/pages/DocumentsPage.jsx`](client/src/pages/DocumentsPage.jsx) |
-| **9. 25-Case Evaluation & Regression Suite** | Reproducible 25-PDF (600-page) NH-48 corpus, JSON Schema–validated 25-case benchmark (`25/25` passed), and 78 automated tests across backend, frontend, and PDF service. | [`server/evaluation/cases.json`](server/evaluation/cases.json), [`server/scripts/evaluate-chat.js`](server/scripts/evaluate-chat.js) |
-| **Variant A: Exact Clause Retrieval** | Detects single & nested clause references (`13.3`, `4.12.3`, `1704`, `15.29`), enforces strict clause boundaries (`4.1` vs `4.1.2`), ranks exact matches first (`weight = 10`), and enforces verbatim quoting. | [`server/src/services/hybrid-retrieval.service.js`](server/src/services/hybrid-retrieval.service.js) |
+| **Admin (`ADMIN`)** | Document Controllers, System Administrators | Upload project PDFs, assign metadata/packages/circular links, replace versions safely, manually trigger **Process / Start Indexing**, manage engineer accounts, inspect user feedback & evaluation scores. |
+| **Engineer (`ENGINEER`)** | Package / Site Civil Engineers | Browse package-authorized documents (`PKG-01` / `PKG-02` / `PKG-03` + Global), ask grounded clause/table/MOM questions with clickable PDF citations, submit thumbs-up/down feedback. |
+| **Head Office (`HEAD_OFFICE`)** | Project Directors, PMC / Quality Heads | Read-only cross-package visibility and Q&A across all project packages (`PKG-01`, `PKG-02`, `PKG-03`, Global) without administrative mutation rights. |
 
 ---
 
-## 3. Key Features
+## 2. Live Hosted Application
 
-- **PDF Upload & Rich Metadata:** Supports document classification (`CONTRACT`, `TECHNICAL_SPECIFICATION`, `QUALITY_MANUAL`, `CIRCULAR`, `MOM`, `OTHER`), `documentNumber`, `issueDate`, `effectiveDate`, multi-package assignments, global visibility, circular amendment targets (`amendsDocumentId`, `targetClauseNumber`), and `isEvaluationFixture` exclusion.
-- **Extraction, Atomic Tables & OCR:** Extracts text via PyMuPDF (`fitz`), preserves multi-row engineering tables cleanly in unified chunks, and runs 300 DPI Tesseract OCR on scanned pages without mixing adjacent pages.
-- **Admin-Triggered Manual Indexing:** New uploads start as `QUEUED` and run via **Process / Start Indexing** in [AdminDocumentsPage.jsx](client/src/pages/AdminDocumentsPage.jsx) through bounded in-process concurrency — no separate worker process needed.
-- **Explicit Lifecycle States & Non-Flickering Polling:** Tracks `QUEUED`, `PROCESSING`, `READY`, and `FAILED` (with safe redacted diagnostics) using targeted `/status` polling that updates individual rows in-place without clearing the document list.
-- **Document Replacement & Version History:** Keeps `v(N)` searchable until `v(N+1)` finishes indexing, atomically switches `activeVersionId`, and cleans up obsolete Qdrant points.
-- **Gemini-Powered Grounded RAG Chat:** Streams Server-Sent Events (SSE) with inline `[Document Title, Page Number]` citations, `VERIFIED SOURCES` cards, collapsible `Closest relevant passages`, conversation rename/delete, and thumbs-up/down feedback.
-- **Click-to-Open PDF Preview & Highlighting:** Clicking any document row on `/documents` or any citation card in `/chat` opens the PDF.js modal on the target page with zoom, page navigation, supporting-passage drawer, and yellow TextLayer highlights.
-- **Admin Management Workspaces:** Dedicated views for Document Management (`/admin/documents`), User & Package Management (`/admin/users`), Feedback & Live Evaluation Metrics (`/admin/feedback`), Overview (`/admin`), Packages (`/packages`), Documents (`/documents`), and Chat (`/chat`).
+> **Important Distinction:** Use the **Frontend Web App** link in your browser to interact with InfraDocs. The Backend API and PDF/OCR URLs below are cloud runtime services accessed programmatically by the frontend/backend.
 
----
+| Service | Platform | Live URL | Purpose |
+| --- | --- | --- | --- |
+| **Frontend Web App (Start Here)** | Vercel | **https://infra-docs-assistant.vercel.app/** | User-facing React + PDF.js workspace |
+| **Backend API Service** | Render Web Service | https://infra-docs-backend.onrender.com | Express 5 REST API, SSE RAG chat, RBAC & in-process indexing |
+| **Backend Health Check** | Render Web Service | https://infra-docs-backend.onrender.com/api/health | Returns `{"status":"ok"}` when Node API is awake |
+| **PDF / OCR Extraction Service** | Render Docker Web Service | https://infra-docs-pdf-service.onrender.com | Internal FastAPI service running PyMuPDF & 300 DPI Tesseract OCR |
+| **PDF Service Health Check** | Render Docker Web Service | https://infra-docs-pdf-service.onrender.com/health | Returns `{"status":"ok"}` when OCR container is awake |
 
-## 4. Technology Stack
-
-| Layer | Technologies & Libraries | Role in System |
-| --- | --- | --- |
-| **Frontend SPA** | React 19 (`^19.3.1`), React Router 7 (`^7.18.7`), Vite 8 (`^8.4.0`), `pdfjs-dist` (`^6.5.438`) | Role-based workspace UI, SSE streaming client, in-app PDF.js canvas + `TextLayer` viewer with passage highlighting. |
-| **Backend API** | Node.js 20+, Express 5 (`^5.3.0`), Prisma (`@prisma/client` `^6.12.0`), Zod (`^4.6.7`), `multer`, `jsonwebtoken`, `bcryptjs`, `helmet`, `express-rate-limit` | Auth (`HttpOnly` JWT cookies), RBAC, rate-limited upload/chat APIs, private PDF streaming proxy, hybrid RAG, and bounded in-process indexing runner. |
-| **Relational DB** | PostgreSQL 17 (Local Docker `postgres:17-alpine` / Cloud **Neon PostgreSQL**) | Users, packages, document versions, job state machine, `DocumentChunk` full-text (`tsvector` + exact clause), conversations, citations, and feedback. |
-| **Vector Store** | **Qdrant** (`qdrant/qdrant:latest` locally / **Qdrant Cloud** in production) | 768-dimensional Cosine ANN search (`infradocs_chunks_v1`) pre-filtered by authorized active `documentVersionId`s. |
-| **Object Storage** | Local disk (`server/uploads`) or **Backblaze B2** private S3 bucket (`@aws-sdk/client-s3`) | Stores uploaded PDFs privately under `documents/<documentId>/<uuid>.pdf`, streamed only through authenticated RBAC backend endpoints. |
-| **PDF / OCR Service** | Python 3.12, FastAPI (`0.121.3`), PyMuPDF (`1.26.7`), `uvicorn`, Tesseract OCR (`eng`) | Stateless containerized PDF parser extracting page text, structured tables, and 300 DPI OCR text on scanned pages. |
-| **AI & Embeddings** | Google Gemini API (`gemini-3.5-flash-lite` for chat SSE, `gemini-embedding-2` at `768` dims) | Document/query embeddings and citation-validated streaming answers. |
+*(If a Render free-tier service has spun down after inactivity, opening `/api/health` or `/health` first wakes the container within ~25–45 seconds.)*
 
 ---
 
-## 5. System Architecture
+## 3. Demo Login Credentials
+
+The accounts below are intentionally seeded non-personal evaluation accounts defined in [`server/prisma/seed.js`](server/prisma/seed.js) (`seedDemoAccounts()`, which automatically blocks seeding if `NODE_ENV=production`). All three roles (`ADMIN`, `HEAD_OFFICE`, `ENGINEER`) are verified on the live deployment.
+
+| Role | Demo Email | Demo Password | Access Scope |
+| --- | --- | --- | --- |
+| **`ADMIN`** | `admin@gmail.com` | `admin123` | All packages + Upload, Replace, **Process / Start Indexing**, User Management, Feedback & Evaluations |
+| **`HEAD_OFFICE`** | `headoffice@gmail.com` | `head123` | Cross-package read & Q&A access (`PKG-01`, `PKG-02`, `PKG-03`, Global) |
+| **`ENGINEER` (`PKG-01`)** | `engineer1@gmail.com` | `engineer1` | `PKG-01` + Global documents only |
+| **`ENGINEER` (`PKG-02`)** | `engineer2@gmail.com` | `engineer2` | `PKG-02` + Global documents only |
+| **`ENGINEER` (`PKG-03`)** | `engineer3@gmail.com` | `engineer3` | `PKG-03` + Global documents only |
+
+> **Note:** No production API keys, JWT signing secrets, or personal credentials are exposed here. Evaluators deploying their own instance with custom credentials can create new engineer accounts from `/admin/users` or update `server/prisma/seed.js` locally before seeding a non-production database.
+
+---
+
+## 4. Features & Live UI Screenshots
+
+All screenshots below were captured directly from the redesigned, live Vercel frontend (**`https://infra-docs-assistant.vercel.app/`**) with zero mocked UI overlays and zero exposed secrets.
+
+### Login & Workspace Overview
+- **Role-Based Sign-In (`/login`):** HttpOnly JWT cookie authentication (`SameSite=None; Secure` across Vercel ↔ Render).
+- **Administrator Overview (`/admin`):** Live corpus counters (`25` active NH-48 documents, `3` packages), quick workspace shortcuts, and organization scope badge.
+
+| Sign-In Screen | Administrator Overview Dashboard |
+| :---: | :---: |
+| ![Login Screen](docs/screenshots/01-login.png) | ![Overview Dashboard](docs/screenshots/02-overview-dashboard.png) |
+
+### Package Isolation (`ADMIN` vs. `ENGINEER`) & Document Library
+- **Package Access Control (`/packages`):** `ADMIN` & `HEAD_OFFICE` see all 3 project packages (`PKG-01`, `PKG-02`, `PKG-03`), whereas `Engineer 1` sees strictly **`PKG-01`** (`1 package`).
+- **Project Document Library (`/documents`):** Real-time search/status filtering and **click-to-open PDF preview** for every authorized document.
+
+| Admin All-Packages View | Engineer 1 Restricted Package View (`PKG-01` Only) |
+| :---: | :---: |
+| ![Admin Packages](docs/screenshots/03-packages.png) | ![Engineer Packages](docs/screenshots/12-engineer-packages.png) |
+
+| Document Library (`/documents`) | Live PDF.js Viewer Modal (`Conditions of Contract (NH-48)`) |
+| :---: | :---: |
+| ![Documents Library](docs/screenshots/04-documents-library.png) | ![PDF.js Viewer](docs/screenshots/09-pdf-viewer.png) |
+
+### Admin Document Management, Manual Indexing & Lifecycle Controls
+- **Upload & Version Control (`/admin/documents`):** Tracks `Total documents` (`25`), `Ready` (`25`), `Processing` (`0`), and `Failed` (`0`). New uploads or replacements start as `QUEUED` and run via **Process / Start Indexing** (`POST /api/documents/:documentId/process`) with non-flickering row-level status polling.
+
+| Admin Upload Form & Counters | Admin Document Table (`READY`, `v1`, `Replace PDF`, `Details`) |
+| :---: | :---: |
+| ![Admin Document Management](docs/screenshots/05-admin-document-management.png) | ![Admin Document Table](docs/screenshots/05b-admin-documents-table.png) |
+
+### User Management, Feedback & Grounded Evaluation Dashboard
+- **User Management (`/admin/users`):** Create package-scoped engineer accounts without returning password hashes.
+- **Feedback & Grounded RAG Evaluation (`/admin/feedback`):** Displays visual evaluation progress tiles (`25/25 evaluated`, `100%` Top-5 & citation accuracy, `0%` access control violations) alongside user message ratings/comments.
+
+| User Management (`/admin/users`) | Feedback & Evaluation Metrics (`/admin/feedback`) |
+| :---: | :---: |
+| ![Admin Users](docs/screenshots/06-admin-users.png) | ![Feedback and Evaluations](docs/screenshots/07-feedback-evaluations.png) |
+
+### Grounded Chat Assistant Workspace
+- **Chat Workspace (`/chat`):** Scoped package selector, saved conversation history (rename/delete), immediate composer clearing on submission (`Enter` to send, `Shift+Enter` for newline), SSE streaming, inline `[Document Title, Page]` citations, `VERIFIED SOURCES` cards, `Closest relevant passages`, and `PDF.js` page highlighting modal.
+
+| Chat Assistant Workspace (`/chat`) |
+| :---: |
+| ![Chat Assistant](docs/screenshots/08-chat-assistant.png) |
+
+*(Note: A dedicated live NH-48 clause-cited answer + highlighted PDF modal screenshot is omitted here because the read-only capture session preserved live cloud data without submitting new NH-48 chat queries; clicking any `VERIFIED SOURCES` card on a ready NH-48 conversation opens [`PdfCitationModal.jsx`](client/src/components/PdfCitationModal.jsx) with TextLayer passage highlights.)*
+
+---
+
+## 5. Architecture
+
+InfraDocs decouples static client delivery, API/RAG orchestration, C-native PDF/OCR parsing, transactional relational state, vector ANN retrieval, and private binary PDF storage without needing a separate background worker service:
 
 ```mermaid
-flowchart TB
-    User["Engineers, Head Office & Admin Users"]
-    Client["React + Vite + PDF.js Frontend (Vercel / localhost:5173)"]
-    API["Express 5 Backend API (Render Web Service / localhost:3000)"]
-    Indexing["In-Process DocumentIndexingRunner (POST /api/documents/:id/process)"]
-    PDF["FastAPI PDF/OCR Service (Render Docker / localhost:8001)"]
-    DB[("PostgreSQL 17 / Neon PostgreSQL")]
-    Qdrant[("Qdrant / Qdrant Cloud")]
-    Storage[("Local Disk / Backblaze B2 Private Bucket")]
-    Gemini["Google Gemini API (Embeddings & Chat SSE)"]
+flowchart LR
+    User["Users\nAdmin / Engineer / Head Office"] -->|HTTPS Browser + HttpOnly JWT Cookie| Vercel["Vercel Frontend\nReact 19 + Vite 8 + PDF.js"]
+    Vercel -->|REST JSON + SSE Stream\n/api/* credentials: include| Backend["Render Web Service\nNode.js + Express 5 + Prisma\nAuth / RBAC / Hybrid RAG / Indexing Runner"]
 
-    User -->|"HTTPS / HttpOnly JWT Cookie"| Client
-    Client -->|"REST API + SSE Stream (/api/*)"| API
-    Client -->|"Click-to-Open / Citation Jump"| API
-    API -->|"Hybrid Retrieval (FTS + Exact Clause + RBAC)"| DB
-    API -->|"Filtered Cosine ANN Search"| Qdrant
-    API -->|"Authenticated Private PDF Proxy"| Storage
-    API -->|"Grounded Chat Stream ([[cite:UUID]])"| Gemini
-    API -->|"Admin Triggers Manual Indexing"| Indexing
-    Indexing -->|"Claim & Track Job / Chunks"| DB
-    Indexing -->|"Read / Store PDFs"| Storage
-    Indexing -->|"Extract Text, Tables & 300 DPI OCR"| PDF
-    Indexing -->|"Generate 768d Embeddings"| Gemini
-    Indexing -->|"Upsert & Clean Version Vectors"| Qdrant
+    Backend -->|SQL + tsvector FTS +\nExact Clause Match| Neon[("Neon PostgreSQL\nUsers, Packages, Versions,\nJobs, Chunks, Chat, Feedback")]
+    Backend -->|768d Filtered Cosine ANN| Qdrant[("Qdrant Cloud\ninfradocs_chunks_v1")]
+    Backend -->|Private S3 API\nGet/Put/Delete PDF Proxy| B2[("Backblaze B2\nallPrivate PDF Bucket")]
+    Backend -->|HTTPS POST /extract\nBearer Token Auth| PDF["Render Docker Service\nPython FastAPI + PyMuPDF +\n300 DPI Tesseract OCR"]
+    Backend -->|HTTPS Embeddings & SSE Chat\nx-goog-api-key Server-Side| Gemini["Google Gemini API\ngemini-embedding-2 + gemini-3.5-flash-lite"]
+```
+
+### Component Responsibilities
+- **Vercel Frontend ([`client/`](client/)):** Role-guarded React 19 SPA, non-flickering Admin `/status` polling, immediate-clear SSE chat composer, and PDF.js canvas + `TextLayer` passage highlighter.
+- **Render Node.js/Express Backend ([`server/`](server/)):** Authentication (`HttpOnly` JWT cookies), server-side package RBAC, upload/replace APIs, bounded in-process `DocumentIndexingRunner`, hybrid RAG engine, strict `[[cite:UUID]]` validator, and authenticated private PDF streaming proxy.
+- **Render Python FastAPI PDF/OCR Service ([`pdf-service/`](pdf-service/)):** Stateless Dockerized extraction service running PyMuPDF (`fitz`), structured `find_tables()` serialization, and 300 DPI Tesseract OCR on scanned pages (`< 50` visible text characters).
+- **Neon PostgreSQL ([`schema.prisma`](server/prisma/schema.prisma)):** Authoritative store for users, packages, document metadata/amendment links, immutable `DocumentVersion` records, `DocumentJob` locks, `DocumentChunk` full-text (`tsvector`), conversations, citations, and feedback.
+- **Qdrant Cloud:** Stores 768-dimensional Cosine embeddings in `infradocs_chunks_v1` indexed by `documentVersionId` and `documentId`.
+- **Backblaze B2:** Private S3-compatible PDF object storage (`allPrivate`), never exposed publicly; streamed exclusively through RBAC-checked Express endpoints.
+- **Google Gemini API:** Generates 768-dimensional embeddings (`gemini-embedding-2`) and citation-grounded streamed answers (`gemini-3.5-flash-lite`).
+
+---
+
+## 6. End-to-End Workflow
+
+Both ingestion/indexing and retrieval/generation execute with strict version integrity and **pre-LLM authorization filtering**:
+
+```mermaid
+flowchart TD
+    A["1. Admin Uploads PDF\nMetadata, Package Scope & Amendment Links"] --> B["Store Privately in Backblaze B2\nCreate Document + Version (vN) + Job = QUEUED"]
+    B --> C["2. Admin Clicks Process / Start Indexing\nPOST /api/documents/:id/process"]
+    C --> D["In-Process Runner Claims Job\nFOR UPDATE SKIP LOCKED -> PROCESSING"]
+    D --> E["FastAPI PDF/OCR Service\nPyMuPDF Text + find_tables() + 300 DPI OCR"]
+    E --> F["Page-Aware & Atomic Table Chunking\nPreserve Clauses & Isolate OCR Pages"]
+    F --> G["Gemini API Embeddings (768d)\nUpsert Vectors to Qdrant Cloud"]
+    G --> H["Atomic DB Promotion: READY\nUpdate activeVersionId & Delete Superseded Vectors"]
+
+    Q["3. Engineer / Head Office Asks Question\nChat UI Clears Composer Immediately"] --> R["PRE-LLM RBAC GATE\nPostgreSQL Resolves Authorized activeVersionIds\n(Assigned Packages + Global, READY, Non-Fixture)"]
+    R --> S["Variant A Clause Extraction + Triple Retrieval\nQdrant Filtered ANN + Postgres FTS + Exact Clause SQL"]
+    S --> T["RRF Merge & Circular Precedence\nApply Latest effectiveDate <= Today; Flag Future Drafts"]
+    T --> U["Gemini Grounded SSE Generation\nEvery Claim Must Cite Validated [[cite:UUID]]"]
+    U --> V["Render Verified [Document, Page] Cards\n(Or Safe Refusal if Zero Validated Lines)"]
+    V --> W["PDF.js Modal Opens Cited Page\nAuthenticated Backend Proxy Streams PDF + Highlights Passage"]
 ```
 
 ---
 
-## 6. Repository Structure
+## 7. Technology Stack
 
-```text
-InfraDocs/
-├── .env.example                           # Unified multi-service env template (no secrets)
-├── compose.yaml                           # Local Docker Compose (postgres, qdrant, pdf-service)
-├── start-dev.mjs                          # Unified local startup script (Docker + Prisma + API + Client)
-├── start-infradocs.ps1                    # Windows PowerShell wrapper for start-dev.mjs
-├── DEPLOYMENT_GUIDE.md                    # Production Render / Vercel / Neon / Qdrant / B2 runbook
-├── CLOUD_MIGRATION_REPORT.md              # Cloud data migration & verification audit
-├── InfraDocs_Final_Assignment_3_Report.md # Assignment compliance & benchmark audit
-├── README.md                              # Complete project documentation
-├── client/                                # React 19 + Vite + PDF.js frontend (Vercel root)
-│   ├── .env.example                       # VITE_API_URL template
-│   ├── package.json
-│   ├── vercel.json                        # SPA route rewrite rules for Vercel
-│   ├── src/
-│   │   ├── App.jsx                        # Protected role routes
-│   │   ├── auth/                          # Session context & hooks
-│   │   ├── components/                    # AppShell, ProtectedRoute, PdfCitationModal
-│   │   ├── hooks/                         # useApiResource (single-flight + AbortController)
-│   │   ├── lib/                           # api.js, pdf-highlight.js
-│   │   └── pages/                         # Dashboard, Packages, Documents, Chat, Admin pages & helpers
-│   └── test/                              # 12 frontend unit tests (node --test)
-├── pdf-service/                           # FastAPI + PyMuPDF + Tesseract service (Render Docker root)
-│   ├── .env.example
-│   ├── Dockerfile
-│   ├── main.py                            # /health and Bearer-protected /extract endpoints
-│   ├── requirements.txt
-│   └── tests/                             # 3 Python unittest cases
-├── server/                                # Node.js + Express 5 + Prisma backend (Render Web root)
-│   ├── .env.example
-│   ├── .env.compose.example
-│   ├── package.json
-│   ├── evaluation/                        # 25-case benchmark dataset, schema, Q&A reference & reports
-│   ├── prisma/                            # schema.prisma, migrations/, seed.js
-│   ├── scripts/                           # Corpus generator, seeder, evaluator, Neon/Qdrant/B2 migrators
-│   ├── src/
-│   │   ├── app.js / server.js             # Express setup, startup job recovery, 0.0.0.0:$PORT binding
-│   │   ├── config/                        # env.js, prisma.js
-│   │   ├── controllers/                   # auth, package, document, chat, admin handlers
-│   │   ├── middleware/                    # authenticate, authorize, multer upload, Zod validate, error-handler
-│   │   ├── routes/                        # Express routers under /api/*
-│   │   ├── services/                      # RAG retrieval, chat streaming, chunking, indexing runner, B2/local storage, Qdrant, Gemini
-│   │   ├── utils/                         # schemas, document-access, http-error, safe redacted diagnostics
-│   │   └── workers/                       # Optional legacy CLI worker (not required in normal/cloud operation)
-│   └── test/                              # 63 backend API & unit tests (node --test)
-└── submission/                            # Assignment presentation, demo script & submission checklist
-    ├── DEMO_RECORDING_SCRIPT.md
-    ├── InfraDocs_Assignment_3_Presentation.pptx
-    └── README_SUBMISSION_CHECKLIST.md
-```
+Verified directly from [`client/package.json`](client/package.json), [`server/package.json`](server/package.json), [`pdf-service/requirements.txt`](pdf-service/requirements.txt), [`pdf-service/Dockerfile`](pdf-service/Dockerfile), [`compose.yaml`](compose.yaml), and [`server/src/config/env.js`](server/src/config/env.js):
+
+| Layer | Technology & Version | Usage in InfraDocs |
+| --- | --- | --- |
+| **Frontend** | React (`^19.3.1`), React Router (`^7.18.7`), Vite (`^8.4.0`), `pdfjs-dist` (`^6.5.438`) | SPA workspace, client-side PDF rendering (`pdf.worker`), TextLayer highlight geometry |
+| **Backend** | Node.js 20+, Express (`^5.3.0`), Prisma (`@prisma/client` `^6.12.0`), Zod (`^4.6.7`), `multer` (`^2.5.0`), `helmet` (`^8.3.0`), `express-rate-limit` (`^8.7.5`), `cors` (`^2.8.6`), `morgan` (`^1.12.1`) | REST API, SSE streaming, schema validation, rate limiting, in-process indexing runner |
+| **Authentication** | `jsonwebtoken` (`^9.0.3`), `bcryptjs` (`^3.0.3`), `cookie-parser` (`^1.4.7`) | `HS256` JWT stored in `HttpOnly` `infradocs_session` cookie |
+| **Database** | PostgreSQL 17 (`postgres:17-alpine` local / Neon cloud) | Users, RBAC packages, versions, jobs, `tsvector` FTS chunks, chat & feedback |
+| **Vector Database** | Qdrant (`qdrant/qdrant:latest` local / Qdrant Cloud) | Collection `infradocs_chunks_v1`, 768d Cosine distance |
+| **Object Storage** | Backblaze B2 (`@aws-sdk/client-s3` `^3.1183.0`) or local disk | Private S3-compatible PDF object storage (`STORAGE_DRIVER=b2` / `local`) |
+| **PDF & OCR** | Python 3.12 (`python:3.12-slim`), FastAPI (`0.121.3`), PyMuPDF (`1.26.7`), `python-multipart` (`0.0.20`), `uvicorn[standard]` (`0.38.0`), `tesseract-ocr` (`eng`) | Page text, `find_tables()`, 300 DPI OCR extraction |
+| **LLM & Embeddings** | Google Gemini API (`gemini-3.5-flash-lite` chat, `gemini-embedding-2` 768d embeddings) | Semantic indexing & citation-grounded SSE answers |
+| **Hosting** | Vercel (Frontend), Render Web Service (Node API), Render Docker Web Service (PDF/OCR) | Production cloud deployment |
 
 ---
 
-## 7. Database Design & Prisma Models
+## 8. How to Use the Hosted Application
 
-Defined in [`server/prisma/schema.prisma`](server/prisma/schema.prisma) using PostgreSQL + Prisma (`url = env("DATABASE_URL")` for pooled runtime queries and `directUrl = env("DIRECT_URL")` for migrations):
-
-| Model | Purpose & Key Columns |
-| --- | --- |
-| **`User`** | Stores `email`, `passwordHash`, `fullName`, `role` (`ADMIN`, `ENGINEER`, `HEAD_OFFICE`), `isActive`, `isDemoAccount`. |
-| **`Package` / `UserPackage`** | Defines contract packages (`PKG-01`, `PKG-02`, `PKG-03`) and many-to-many engineer assignments. |
-| **`Document`** | Logical document metadata (`title`, `type`, `documentNumber`, `status`, `isGlobal`, `issueDate`, `effectiveDate`, `amendsDocumentId`, `targetClauseNumber`, `amendmentDescription`, `isEvaluationFixture`, `activeVersionId`, `deletedAt`). |
-| **`DocumentVersion`** | Immutable PDF revision records (`version`, `status`, `storageKey`, `fileName`, `sizeBytes`, `pageCount`, `ocrPages[]`, `sha256`, `attemptCount`, `errorMessage`). |
-| **`DocumentPackage`** | Multi-package junction table mapping non-global documents to one or more packages. |
-| **`DocumentJob`** | Durable indexing state machine (`QUEUED`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED`), `dedupeKey`, `attempts`, `maxAttempts`, `lockedAt`, `lastError`. |
-| **`DocumentChunk`** | Indexed page/clause/table segments (`vectorId` matching Qdrant point ID, `documentVersionId`, `chunkIndex`, `pageStart`, `pageEnd`, `clauseNumber`, `heading`, `content`). |
-| **`Conversation` & `Message`** | Persistent multi-turn chat sessions (`packageId`, `title`) and messages storing JSONB `citations` and `relatedPassages` snapshots. |
-| **`Feedback`** | Per-user message ratings (`1` / `-1`) and optional comments linked to user, conversation, and message. |
-
----
-
-## 8. RAG Pipeline Explained Step by Step
-
-Implemented across [`hybrid-retrieval.service.js`](server/src/services/hybrid-retrieval.service.js) and [`chat.service.js`](server/src/services/chat.service.js):
-
-1. **RBAC & Active Version Resolution:** Queries PostgreSQL for all non-deleted, `READY`, non-fixture (`isEvaluationFixture: false`) documents accessible to the authenticated user (`activeVersionId`). Unauthorized packages never enter vector or keyword searches.
-2. **Multi-Turn Query Contextualization:** Uses up to 3 recent user turns when expanding follow-up queries while stripping prior inline citation tags from assistant history.
-3. **Variant A Clause Extraction:** Extracts single or nested clause identifiers (e.g., `13.3`, `4.12.3`, `1704`, `15.29`, `9.8`) using regex boundary rules that prevent `4.1` from colliding with `4.1.2`.
-4. **Parallel Hybrid Search:**
-   - **Semantic ANN:** Embeds the query via Gemini (`gemini-embedding-2`, 768d) and queries Qdrant filtered by the authorized `documentVersionId` list.
-   - **Full-Text Search (FTS):** Runs PostgreSQL `websearch_to_tsquery` + `ts_rank_cd` over `DocumentChunk`.
-   - **Exact-Clause Boundary Match:** Queries PostgreSQL chunks matching exact clause headings/numbers inside authorized active versions.
-5. **Reciprocal Rank Fusion (RRF) & Sorting:** Combines candidate rankings across sources and **sorts by fused score before slicing**, assigning exact-clause hits `weight = 10` so exact clauses always rank #1 even when semantic similarity is low.
-6. **Circular Amendment Precedence:** Traces `amendsDocumentId` + `targetClauseNumber` links. Circulars with `effectiveDate > today` are tagged `not-yet-effective` and never applied as current rules; older effective circulars are tagged `superseded`; the latest effective circular (`effectiveDate <= today`) is paired with the original clause.
-7. **Grounded SSE Generation & Strict Citation Validation:** Instructs Gemini (`gemini-3.5-flash-lite`) to end every factual line with `[[cite:UUID]]`. The backend validates every marker against the retrieved chunk IDs, strips unsupported lines, resolves the best printed page via `resolveCitationPageNumber`, persists up to 3 `relatedPassages`, or returns the fixed insufficient-evidence response if zero verified lines remain.
+1. **Open the App:** Navigate to **https://infra-docs-assistant.vercel.app/**.
+2. **Sign In:** Enter one of the demo accounts above (`admin@gmail.com`, `headoffice@gmail.com`, or `engineer1@gmail.com`).
+3. **Browse Authorized Documents (`/documents`):**
+   - View only files permitted for your role and assigned packages.
+   - Use the search box or status filter (`READY`, `QUEUED`, `PROCESSING`, `FAILED`) to locate manuals, circulars, contracts, or MOMs.
+   - **Click any `READY` row** to open the original PDF inside the PDF.js viewer.
+4. **Ask Grounded Questions (`/chat`):**
+   - Optionally narrow search scope to a specific accessible package, type a query (e.g., `What does Clause 13.3 say?`, `Has any circular changed the Clause 7.4 completion date?`), and press `Enter` (`Shift+Enter` adds a new line).
+   - Inspect streamed bulleted answers, `[Document Title, Page]` inline links, `VERIFIED SOURCES` cards, and collapsible `Closest relevant passages`.
+   - Click **Open PDF** on any citation card to jump directly to the cited page with highlighted supporting passages.
+   - Rate answers using **Helpful / Needs work** with an optional comment.
+5. **Admin Lifecycle Operations (`/admin/documents` & `/admin/users`):**
+   - Upload a PDF with metadata, effective date, package assignment, or circular amendment fields (`QUEUED` status).
+   - Click **Process / Start Indexing** to extract text/tables/OCR and build Qdrant vectors (`PROCESSING` → `READY`).
+   - Use **Replace PDF** on existing documents to index `v(N+1)` safely without taking `v(N)` offline until `v(N+1)` succeeds.
 
 ---
 
-## 9. Document Upload, Indexing, Retrieval & Replacement Workflows
+## 9. Local Docker Setup
 
-- **Upload (`POST /api/documents/upload`):** Admin submits PDF + metadata (validated by `multer` + Zod, rate-limited to 10 uploads / 15 min). Stored privately in `local` or Backblaze B2 storage; creates `Document`, `DocumentVersion (v1)`, and `DocumentJob` in **`QUEUED`** state (`202 Accepted`).
-- **Manual Indexing (`POST /api/documents/:documentId/process`):** Admin clicks **Process / Start Indexing**. `DocumentIndexingRunner` claims the `QUEUED` or `FAILED` job inside a transactional `FOR UPDATE SKIP LOCKED` lock, sets `PROCESSING`, calls FastAPI `/extract` (PyMuPDF + `find_tables()` + 300 DPI Tesseract OCR), chunks pages/tables, generates 768d embeddings, upserts vectors to Qdrant, atomically promotes `activeVersionId`, and transitions to **`READY`** (or **`FAILED`** with safe redacted diagnostics).
-- **Non-Flickering UI Status Polling:** [AdminDocumentsPage.jsx](client/src/pages/AdminDocumentsPage.jsx) fetches the full list once on mount, tracks active/queued IDs, polls `GET /api/documents/:documentId/status` sequentially, and patches only changed rows in-place via [admin-documents-data.js](client/src/pages/admin-documents-data.js).
-- **Document Replacement (`POST /api/documents/:documentId/replace`):** Uploads version `N+1` in `QUEUED` state **without taking `v(N)` offline**. Once Admin processes `v(N+1)` to `READY`, `activeVersionId` atomically swaps and all Qdrant points for `v(N)` are deleted so superseded rules never leak into chat.
-- **Direct Document Preview (`/documents`):** Both `ADMIN` and `HEAD_OFFICE` users (plus engineers for their accessible files) can click any row in [DocumentsPage.jsx](client/src/pages/DocumentsPage.jsx) to open the original PDF inside [PdfCitationModal.jsx](client/src/components/PdfCitationModal.jsx).
+In local development, **PostgreSQL (`:5432`)**, **Qdrant (`:6333`)**, and the **FastAPI PDF/OCR service (`:8001`)** run inside Docker Compose ([`compose.yaml`](compose.yaml)), while the **Express backend (`:3000`)** and **Vite React client (`:5173`)** run directly on the host via Node.js.
 
----
+> **Important:** A fresh local Docker setup starts with an empty PostgreSQL database and empty local Qdrant/uploads storage—it does **not** automatically contain production cloud PDFs or Neon records. Follow Steps 5–6 below to generate/import the sample corpus or upload your own permitted PDFs.
 
-## 10. Authentication & Authorization Model
-
-- **Session Authentication:** Email + bcrypt password login (`POST /api/auth/login`) sets a signed `HttpOnly`, `SameSite=Lax` (dev) / `SameSite=None; Secure` (production) JWT cookie (`infradocs_session`).
-- **Roles:**
-  - `ADMIN`: Full user, package, document upload/process/replace/delete, feedback, and evaluation report access.
-  - `HEAD_OFFICE`: Cross-package read & chat access across all project packages (`PKG-01`, `PKG-02`, `PKG-03`, Global); no admin mutations.
-  - `ENGINEER`: Strictly limited to explicitly assigned `UserPackage` entries plus `isGlobal: true` documents.
-- **Security Hardening:** `helmet`, strict `CORS_ORIGIN` allowlist (`credentials: true`), Zod route/body/param validation, PDF magic-byte signature validation (`%PDF-`), rate limiting on login/upload/replace/chat, `Cache-Control: no-store` on `/api/*`, and private PDF streaming through authorized backend routes only.
-
----
-
-## 11. Local Setup Instructions (From Scratch)
-
-### Prerequisites
-- **Node.js 20+** and **npm**
-- **Docker Desktop** (with Docker Compose v2)
-- **Google Gemini API key** (configured server-side only)
-
-### Step 1: Clone the Repository
+### Step 1: Clone & Install Dependencies
 ```powershell
-git clone <your-repository-url>
-cd InfraDocs
+git clone https://github.com/ayushkhandelwal18/Doc-Assistant.git
+cd Doc-Assistant
+npm --prefix server install
+npm --prefix client install
 ```
 
-### Step 2: Configure Environment Files
-Copy the provided templates (never commit `.env` files):
+### Step 2: Create Local Environment Files (Never Commit `.env`)
 ```powershell
 if (-not (Test-Path .\server\.env)) { Copy-Item .\server\.env.example .\server\.env }
 if (-not (Test-Path .\server\.env.compose)) { Copy-Item .\server\.env.compose.example .\server\.env.compose }
 if (-not (Test-Path .\pdf-service\.env)) { Copy-Item .\pdf-service\.env.example .\pdf-service\.env }
 if (-not (Test-Path .\client\.env)) { Copy-Item .\client\.env.example .\client\.env }
 ```
-Edit `server\.env`, `server\.env.compose`, and `pdf-service\.env` so database credentials, `PDF_SERVICE_TOKEN`, `JWT_SECRET` (at least 32 random chars), and your `GEMINI_API_KEY` are set consistently.
+Edit `server\.env`, `server\.env.compose`, and `pdf-service\.env` so:
+- `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` match `DATABASE_URL` and `DIRECT_URL` (`localhost:5432`).
+- `PDF_SERVICE_TOKEN` matches between `server\.env` and `pdf-service\.env`.
+- `JWT_SECRET` has at least 32 random characters.
+- `GEMINI_API_KEY` is set to your Google AI Studio Gemini key.
+- `STORAGE_DRIVER=local`, `NODE_ENV=development`, and `QDRANT_URL=http://localhost:6333`.
 
-### Step 3: Install Dependencies
-```powershell
-npm --prefix server install
-npm --prefix client install
-```
-
-### Step 4: Start Docker Services, Migrate Database & Seed Sample Corpus
-
-#### Option A — Recommended One-Command Local Launcher
-From the repository root (`InfraDocs/`):
+### Step 3: Start Docker Infrastructure & Initialize Database
+Option A — One-command launcher ([`start-infradocs.ps1`](start-infradocs.ps1) / [`start-dev.mjs`](start-dev.mjs)):
 ```powershell
 powershell -File .\start-infradocs.ps1
 ```
-*(or `node .\start-dev.mjs`; pass `-Build` / `--build` only if your Docker network allows pulling base images cleanly, or `-SkipCorpus` to skip checking `server/sample-pdfs`).*
+*(Pass `-Build` if you need to rebuild the `pdf-service` Docker image locally, or `-SkipCorpus` to skip checking `server/sample-pdfs`.)*
 
-This starts `postgres`, `qdrant`, and `pdf-service` via Docker Compose, waits for health endpoints, runs `prisma:generate`, `db:deploy`, and `db:seed`, idempotently checks the sample corpus, and launches the Backend API (`:3000`) and React Client (`:5173`).
-
-#### Option B — Step-by-Step Startup
+Option B — Step-by-step startup:
 ```powershell
-# 1. Start PostgreSQL (:5432), Qdrant (:6333), and PDF/OCR service (:8001)
+# 1. Start Postgres, Qdrant, and PDF/OCR containers
 docker compose up -d
 
 # 2. Generate Prisma Client, apply migrations, and seed demo users/packages
 npm --prefix server run prisma:generate
-npm --prefix server run prisma:validate
 npm --prefix server run db:deploy
 npm --prefix server run db:seed
+```
 
-# 3. Generate the 25-PDF (600-page) NH-48 corpus and seed records (requires Gemini quota to index new chunks)
-New-Item -ItemType Directory -Force -Path .\server\sample-pdfs | Out-Null
-docker run --rm -v "${PWD}\server\scripts:/scripts:ro" -v "${PWD}\server\sample-pdfs:/out" infradocs-pdf-service python /scripts/generate_sample_pdfs.py /out
-node .\server\scripts\seed-sample-corpus.js
-
-# 4. Run Backend API and Frontend Client in separate terminals
+### Step 4: Launch Backend API & Frontend Dev Server (If Using Option B)
+```powershell
+# Terminal 1 — Backend API (http://localhost:3000)
 npm --prefix server start
+
+# Terminal 2 — React Frontend (http://localhost:5173)
 npm --prefix client run dev
 ```
 
-Open `http://localhost:5173` (Backend health: `http://127.0.0.1:3000/api/health`).
-
-> **Docker TLS Proxy Note:** `compose.yaml` bind-mounts `./pdf-service/main.py` and `./pdf-service/tests` directly into `pdf-service` so container restarts pick up the latest repository PDF/OCR code even on networks where TLS proxies interfere with `docker compose build`.
-
 ---
 
-## 12. Environment Variables Reference
+## 10. Required Credentials
 
-Documented from [`.env.example`](.env.example), [`server/.env.example`](server/.env.example), [`server/.env.compose.example`](server/.env.compose.example), [`client/.env.example`](client/.env.example), and [`pdf-service/.env.example`](pdf-service/.env.example). **Never expose secrets in client `VITE_*` variables or commit `.env` files.**
-
-### Frontend (`client/.env` / Vercel)
-| Variable | Purpose | Example / Default | Secret? |
+| Credential / Service | Where to Obtain It | Used By | Never Expose In |
 | --- | --- | --- | --- |
-| `VITE_API_URL` | Base URL of the Express `/api` endpoint | `http://localhost:3000/api` (dev) / `https://<api>.onrender.com/api` (prod) | No |
+| **Neon PostgreSQL (`DATABASE_URL`, `DIRECT_URL`)** | Neon Console → Project → Connection Details (`-pooler` URL for `DATABASE_URL`, direct unpooled URL for `DIRECT_URL`, with `?sslmode=require`) | Render Backend | Git, `README.md`, `client/` |
+| **Qdrant Cloud (`QDRANT_CLUSTER_ENDPOINT`, `QDRANT_API_KEY`)** | Qdrant Cloud Dashboard → Clusters → API Keys | Render Backend | Git, `client/` |
+| **Google Gemini API (`GEMINI_API_KEY`)** | Google AI Studio (`aistudio.google.com/apikey`) | Render Backend & Local Backend | Git, `client/`, logs |
+| **Backblaze B2 (`B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET_NAME`, `B2_ENDPOINT`)** | Backblaze B2 Console → App Keys (bucket-scoped key with `readFiles`, `writeFiles`, `deleteFiles` on private `allPrivate` bucket) | Render Backend | Git, `client/`, public buckets |
+| **JWT Signing Secret (`JWT_SECRET`)** | Generate a local CSPRNG hex/base64 string (`>= 32` characters) | Render Backend & Local Backend | Git, `client/` |
+| **PDF Service Shared Token (`PDF_SERVICE_TOKEN`)** | Generate a random 64-character shared secret identical across Backend & PDF Service | Backend ↔ PDF/OCR Service | Git, `client/` |
 
-### Backend API (`server/.env` / Render Web Service)
-| Variable | Subsystem | Purpose | Secret? |
+---
+
+## 11. Environment Variable Configuration
+
+Every variable below is verified directly against [`server/src/config/env.js`](server/src/config/env.js), [`server/prisma/schema.prisma`](server/prisma/schema.prisma), [`pdf-service/main.py`](pdf-service/main.py), [`client/src/lib/api.js`](client/src/lib/api.js), and [`compose.yaml`](compose.yaml).
+
+### A. Vercel Frontend (`client/.env` / Vercel Project Settings)
+| Variable | Req / Opt | Example / Placeholder | Notes |
 | --- | --- | --- | --- |
-| `NODE_ENV` | Core | `development` locally; `production` enables `Secure` cross-site cookies, strict CORS, and B2 defaults | No |
-| `PORT` | Core | HTTP bind port (`3000` locally; injected by Render in production) | No |
-| `CORS_ORIGIN` | Security | Comma-separated allowed frontend origins (no `*` wildcard) | No |
-| `COOKIE_SAME_SITE` | Auth | `lax` for localhost HTTP; `none` for cross-origin HTTPS (`Vercel -> Render`) | No |
-| `TRUST_PROXY` | Security | `false` locally; `1` behind Render TLS proxy | No |
-| `JWT_SECRET` | Auth | ≥ 32-character secret for signing `infradocs_session` JWT cookies | **Yes** |
-| `JWT_EXPIRES_IN_SECONDS` | Auth | Cookie session TTL (`3600`, valid range `60–86400`) | No |
-| `DATABASE_URL` | PostgreSQL / Neon | Runtime connection string (Neon pooled `-pooler` URL with `?sslmode=require` in prod) | **Yes** |
-| `DIRECT_URL` | PostgreSQL / Neon | Direct unpooled connection URL required by `prisma migrate deploy` | **Yes** |
-| `QDRANT_URL` | Qdrant (Local) | Local Qdrant endpoint (`http://localhost:6333`) used when not in production | No |
-| `QDRANT_CLUSTER_ENDPOINT` | Qdrant Cloud | Production Qdrant Cloud cluster URL (`https://<cluster>.aws.cloud.qdrant.io`) | No |
-| `QDRANT_API_KEY` | Qdrant Cloud | Qdrant Cloud API key sent in `api-key` header (ignored for localhost) | **Yes** |
-| `QDRANT_COLLECTION` | Qdrant | Vector collection name (`infradocs_chunks_v1`) | No |
-| `STORAGE_DRIVER` | Object Storage | `local` (disk `./uploads`) or `b2` (Backblaze B2 private bucket) | No |
-| `DOCUMENT_STORAGE_DIR` | Local Storage | Local backup/upload directory (`./uploads`) | No |
-| `B2_KEY_ID` | Backblaze B2 | Scoped B2 Application Key ID (e.g., `005...`; legacy alias `keyID` supported) | **Yes** |
-| `B2_APPLICATION_KEY` | Backblaze B2 | Scoped B2 Application Key secret (legacy alias `applicationKey` supported) | **Yes** |
-| `B2_ENDPOINT` | Backblaze B2 | S3-compatible endpoint (`https://s3.us-east-005.backblazeb2.com`; alias `bucket_endpoint`) | No |
-| `B2_BUCKET_NAME` | Backblaze B2 | Private bucket name (keep `allPrivate`) | No |
-| `B2_REGION` | Backblaze B2 | Signing region (`us-east-005`) | No |
-| `MAX_PDF_BYTES` | Upload / Indexing | Maximum upload size in bytes (`26214400` = 25 MB) | No |
-| `MAX_CONCURRENT_INDEXING_JOBS` | Indexing Runner | Concurrent in-process jobs triggered by Admin (`2` default, `1–10`) | No |
-| `PDF_SERVICE_URL` | PDF/OCR Client | `http://127.0.0.1:8001` locally; Render internal service URL in production | No |
-| `PDF_SERVICE_TOKEN` | PDF/OCR Client | Bearer token matching `pdf-service` | **Yes** |
-| `GEMINI_API_KEY` | Gemini API | Google AI Studio / Gemini key used for embeddings & chat | **Yes** |
-| `GEMINI_EMBEDDING_MODEL` | Gemini API | Embedding model (`gemini-embedding-2`) | No |
-| `GEMINI_EMBEDDING_DIMENSIONS` | Gemini API | Vector dimensions (`768`; range `128–3072`, matches Qdrant) | No |
-| `GEMINI_CHAT_MODEL` | Gemini API | Grounded chat streaming model (`gemini-3.5-flash-lite`) | No |
+| `VITE_API_URL` | **Required in Prod** (Opt local) | `https://infra-docs-backend.onrender.com/api` | Defaults to `http://localhost:3000/api` locally (`api.js`) |
 
-### Docker Compose Postgres (`server/.env.compose`)
-- `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` (used only by local Docker `postgres` container).
+### B. Render Backend Web Service (`server/` Environment Variables)
+| Variable | Req / Opt | Example / Placeholder | Notes |
+| --- | --- | --- | --- |
+| `NODE_ENV` | **Required** | `production` | Enables production `QDRANT_CLUSTER_ENDPOINT`, `b2`, `Secure` cookies, and strict CORS |
+| `PORT` | Optional | `10000` (injected by Render; default `3000`) | Must be integer `1–65535` |
+| `DATABASE_URL` | **Required** | `postgresql://<user>:<pass>@<neon-pooler>.neon.tech/neondb?sslmode=require` | Pooled PostgreSQL URL for Prisma runtime |
+| `DIRECT_URL` | **Required** | `postgresql://<user>:<pass>@<neon-direct>.neon.tech/neondb?sslmode=require` | Direct unpooled URL used by `prisma migrate deploy` |
+| `CORS_ORIGIN` | **Required in Prod** | `https://infra-docs-assistant.vercel.app` | Comma-separated allowed origins; wildcards (`*`) rejected |
+| `COOKIE_SAME_SITE` | Optional | `none` | Defaults to `none` in `production`, `lax` otherwise |
+| `TRUST_PROXY` | Optional | `1` | Defaults to `1` in `production`, `false` otherwise |
+| `JWT_SECRET` | **Required** | `<random-32+-char-secret>` | Must be >= 32 chars and not contain `replace_with` |
+| `JWT_EXPIRES_IN_SECONDS` | Optional | `3600` | Session TTL (`60–86400`) |
+| `QDRANT_CLUSTER_ENDPOINT` | **Required in Prod** | `https://<cluster-id>.aws.cloud.qdrant.io` | Preferred Qdrant endpoint when `NODE_ENV=production` |
+| `QDRANT_API_KEY` | **Required for Cloud** | `<qdrant-cloud-api-key>` | Sent via `api-key` header for non-localhost Qdrant |
+| `QDRANT_COLLECTION` | Optional | `infradocs_chunks_v1` | Vector collection name |
+| `STORAGE_DRIVER` | Optional (`b2` in prod) | `b2` | Defaults to `b2` in `production`, `local` in dev |
+| `B2_KEY_ID` | **Required if `b2`** | `<005-scoped-b2-key-id>` | Also accepts legacy `keyID` alias |
+| `B2_APPLICATION_KEY` | **Required if `b2`** | `<b2-application-key>` | Also accepts legacy `applicationKey` alias |
+| `B2_ENDPOINT` | **Required if `b2`** | `https://s3.us-east-005.backblazeb2.com` | Also accepts `bucket_endpoint` alias |
+| `B2_BUCKET_NAME` | **Required if `b2`** | `Infra-Docs` | Also accepts `B2_BUCKET` alias |
+| `B2_REGION` | Optional | `us-east-005` | Inferred from `B2_ENDPOINT` if omitted |
+| `PDF_SERVICE_URL` | **Required** | `https://infra-docs-pdf-service.onrender.com` | Or Render internal service URL (`http://<service>:<port>`) |
+| `PDF_SERVICE_TOKEN` | **Required** | `<shared-64-char-token>` | Sent as `Authorization: Bearer <token>` to `/extract` |
+| `GEMINI_API_KEY` | **Required** | `<google-gemini-api-key>` | Sent server-side in `x-goog-api-key` header |
+| `GEMINI_EMBEDDING_MODEL` | Optional | `gemini-embedding-2` | Default `gemini-embedding-2` |
+| `GEMINI_EMBEDDING_DIMENSIONS` | Optional | `768` | Integer `128–3072` (must match Qdrant collection dimensions) |
+| `GEMINI_CHAT_MODEL` | Optional | `gemini-3.5-flash-lite` | Default `gemini-3.5-flash-lite` |
+| `MAX_PDF_BYTES` | Optional | `26214400` | Integer `1024–104857600` (25 MB default) |
+| `MAX_CONCURRENT_INDEXING_JOBS` | Optional | `2` | Integer `1–10` |
 
-### PDF/OCR Service (`pdf-service/.env` / Render Docker Service)
-- `PDF_SERVICE_TOKEN` (**Secret**, must match backend), `MAX_PDF_BYTES` (`26214400`), `MAX_PDF_PAGES` (`500`), `OCR_MIN_TEXT_CHARS` (`50`), `TESSERACT_LANGUAGE` (`eng`).
+### C. Render PDF / OCR Docker Service (`pdf-service/`)
+| Variable | Req / Opt | Example / Placeholder | Notes |
+| --- | --- | --- | --- |
+| `PDF_SERVICE_TOKEN` | **Required** | `<shared-64-char-token>` | Must match backend; `/extract` returns `503` if empty |
+| `MAX_PDF_BYTES` | Optional | `26214400` | Default `25 MB` |
+| `MAX_PDF_PAGES` | Optional | `500` | Maximum allowed page count per PDF |
+| `OCR_MIN_TEXT_CHARS` | Optional | `50` | Visible non-whitespace char threshold triggering 300 DPI OCR |
+| `TESSERACT_LANGUAGE` | Optional | `eng` | Installed Tesseract language pack (`tesseract-ocr-eng`) |
 
----
-
-## 13. Admin-Triggered Manual Indexing Architecture
-
-InfraDocs eliminates the operational overhead of deploying a separate Render Background Worker service:
-
-1. **Upload Creates `QUEUED` Job:** Uploading or replacing a PDF writes the file to storage, creates the `DocumentVersion` and `DocumentJob`, and returns immediately with `QUEUED`.
-2. **Admin Clicks `Process / Start Indexing`:** Calls `POST /api/documents/:documentId/process`. [`DocumentIndexingRunner`](server/src/services/document-indexing-runner.service.js) enforces `409 Conflict` duplicate-click protection (`already-processing` / `already-ready`), claims the job via `claimDocumentJobByDocumentId()`, and executes [`processDocumentJob()`](server/src/services/document-processing.service.js) asynchronously in-process bounded by `MAX_CONCURRENT_INDEXING_JOBS` (`2` default, `maxPendingQueue: 25`).
-3. **Startup Restart Recovery & Limitation:** Because manual indexing executes as an asynchronous in-process task inside the Node backend web service, a backend restart or Render instance spin-down mid-job interrupts active tasks. On startup (`server/src/server.js`), `recoverStaleDocumentJobs()` resets any abandoned `PROCESSING` locks cleanly back to `QUEUED` (without false `READY` promotion) so an Admin can immediately click **Process / Start Indexing** again. *(Legacy `npm --prefix server run worker` remains in the repo solely as an optional CLI fallback.)*
-
----
-
-## 14. Cloud Deployment Guide
-
-Full details are documented in [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) and [`CLOUD_MIGRATION_REPORT.md`](CLOUD_MIGRATION_REPORT.md). Only **two Render web services** plus **one Vercel frontend** are required — **do not deploy a separate Background Worker**.
-
-| Target Service | Platform | Root Directory | Build Command | Start Command & Health Check |
-| --- | --- | --- | --- | --- |
-| **PDF / OCR Service** | Render Docker Web Service | `pdf-service` | Dockerfile (`pdf-service/Dockerfile`) | `CMD`: `uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}` · Health: `/health` |
-| **Node.js Backend API** | Render Node Web Service (Node 22+) | `server` | `npm ci && npx prisma generate && npx prisma migrate deploy` | Start: `npm start` (`0.0.0.0:$PORT`) · Health: `/api/health` |
-| **React Frontend SPA** | Vercel (Vite preset) | `client` | `npm run build` (`dist/` + `client/vercel.json`) | Static CDN · Set `VITE_API_URL=https://<render-backend>.onrender.com/api` |
-| **Relational DB** | Neon PostgreSQL | — | Managed (`sslmode=require`) | Use pooled `DATABASE_URL` + unpooled `DIRECT_URL` |
-| **Vector Store** | Qdrant Cloud | — | Managed (`infradocs_chunks_v1`, `768`d Cosine) | Set `QDRANT_CLUSTER_ENDPOINT` + `QDRANT_API_KEY` |
-| **Object Storage** | Backblaze B2 (`allPrivate`) | — | Managed Private S3 Bucket | Set `STORAGE_DRIVER=b2` + bucket-scoped `B2_KEY_ID` (`005...`) & `B2_APPLICATION_KEY` |
-| **AI Provider** | Google Gemini API | — | Managed API | Set `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-2`, `GEMINI_CHAT_MODEL=gemini-3.5-flash-lite` |
-
-Idempotent cloud data migration helpers live in `server/scripts/`:
-- `node server/scripts/migrate-postgres-to-neon.js`
-- `node server/scripts/migrate-qdrant-to-cloud.js`
-- `node server/scripts/migrate-pdfs-to-b2.js --bucket <bucket-name>`
+### D. Additional Local Docker Variables (`server/.env` & `server/.env.compose`)
+| Variable | Where Used | Example / Placeholder | Notes |
+| --- | --- | --- | --- |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `server/.env.compose` | `infradocs`, `infradocs_dev`, `<local-pw>` | Used by local Docker `postgres:17-alpine` |
+| `QDRANT_URL` | `server/.env` (non-prod) | `http://localhost:6333` | Used locally instead of `QDRANT_CLUSTER_ENDPOINT` |
+| `DOCUMENT_STORAGE_DIR` | `server/.env` (local) | `./uploads` | Local PDF storage directory when `STORAGE_DRIVER=local` |
 
 ---
 
-## 15. Testing Instructions & Verified Results
+## 12. Sample PDFs & Document Import
 
-### Run All Verification Commands
-```powershell
-# 1. Backend API & unit test suite (63 tests across auth, RBAC, upload/replace/process, Variant A, diagnostics)
-npm --prefix server run test:api
+- **Sample Corpus Design (`25` PDFs / `600` Pages):** Generated via [`server/scripts/generate_sample_pdfs.py`](server/scripts/generate_sample_pdfs.py) and cataloged in `server/sample-pdfs/manifest.json` covering NH-48 Conditions of Contract (80 pages), Technical Specifications (100 pages), Quality Assurance Manual (60 pages including Table 4.2 and 2 scanned bitmap OCR pages at Pages 58–59), 6 sequential Circulars (including an unactivated future-dated Circular 03 `2099-01-01`), package-restricted MOMs (`PKG-01/02/03`), and specialized engineering design reports.
+- **Generating & Seeding Locally:**
+  ```powershell
+  New-Item -ItemType Directory -Force -Path .\server\sample-pdfs | Out-Null
+  docker compose exec -T pdf-service python -c "import pathlib; print('ready')"
+  docker run --rm -v "${PWD}\server\scripts:/scripts:ro" -v "${PWD}\server\sample-pdfs:/out" infradocs-pdf-service python /scripts/generate_sample_pdfs.py /out
+  node .\server\scripts\seed-sample-corpus.js
+  ```
+- **Admin Upload & Manual Indexing Flow:** Evaluators can also upload their own permitted PDFs in `/admin/documents`, select `documentType`, assign `All Packages` or specific `PKG-01..03` packages, optionally link circular amendment fields (`amendsDocumentId`, `targetClauseNumber`, `effectiveDate`), submit (`QUEUED`), and click **Process / Start Indexing** until status transitions to **`READY`**.
+- **Repository Hygiene:** Both `server/uploads/` and `server/sample-pdfs/` are excluded by [`.gitignore`](.gitignore) so confidential MOMs or large sample PDF binaries are never pushed to GitHub.
 
-# 2. Frontend unit tests (12 tests covering Admin polling helpers, chat state, PDF highlighting)
-node --test client/test/*.test.js
+---
 
-# 3. Frontend ESLint & production Vite bundle
-npm --prefix client run lint
-npm --prefix client run build
+## 13. Tests & Evaluation Results
 
-# 4. Python PDF / table / OCR extraction tests (3 tests inside Docker container)
-docker compose exec -T pdf-service python -m unittest discover -s tests -v
-```
+### Automated Regression Suites (Rerun Directly in This Verification Cycle)
 
-### Verified Test Summary (All Executed Locally After Latest Code Changes)
-| Suite / Check | Result | Scope Covered |
+> Note: Backend integration tests seed demo fixtures and write temporary rows against `DATABASE_URL`; when running locally, always target local Docker PostgreSQL (`127.0.0.1:5432`) rather than Neon.
+
+| Suite / Check | Exact Command | Latest Result | Scope Verified |
+| --- | --- | --- | --- |
+| **Backend API & Unit Suite** | `npm --prefix server run test:api` *(against local Docker Postgres)* | **63 passed, 0 failed, 0 skipped** | Auth/RBAC, package isolation, upload/replace/process state machine, startup job recovery, hybrid retrieval, Variant A boundaries, B2/Qdrant clients, redacted Gemini diagnostics |
+| **Frontend Unit Tests** | `node --test client/test/*.test.js` | **13 passed, 0 failed, 0 skipped** | Row-level status polling merge, chat composer draft preservation/restore, SSE normalization, PDF passage cleaning & TextLayer highlight matching |
+| **Frontend Lint & Build** | `npm --prefix client run lint` & `npm --prefix client run build` | **Passed (`0` ESLint errors, `46` modules built)** | React hooks rules & clean Vite production bundle (`dist/`) |
+| **PDF / OCR Container Tests** | `docker compose exec -T pdf-service python -m unittest discover -s tests -v` | **3 passed, 0 failed** | `%PDF-` / MIME validation, native text vs. 300 DPI OCR trigger & 1-based page numbers |
+| **Evaluation Dataset Validator** | `npm --prefix server run evaluate:validate` | **`valid: true` (`25` cases, `0` errors)** | JSON Schema & corpus/package integrity across all 25 cases |
+| **Live Hosted Browser Check** | Playwright headless check on `https://infra-docs-assistant.vercel.app/` | **`0` console page errors** | Verified live `/login`, `/admin`, `/packages` (`Admin` vs `Engineer 1`), `/documents` + live PDF.js viewer (`Conditions of Contract`), `/admin/documents`, `/admin/users`, `/admin/feedback`, `/chat` |
+
+**Combined Automated Code Suite:** **79 / 79 tests passing** (`63` backend + `13` frontend + `3` Python PDF/OCR).
+
+### 25-Case RAG Evaluation Results (Prior Recorded Live Benchmark Runs)
+
+The live Gemini + RAG benchmark (`npm --prefix server run evaluate:live`) is documented in [`server/evaluation/cases.json`](server/evaluation/cases.json), [`server/evaluation/25_Evaluation_Questions_and_Answers.md`](server/evaluation/25_Evaluation_Questions_and_Answers.md), [`server/evaluation/report.md`](server/evaluation/report.md), and [`server/evaluation/reports/2026-12-02_evaluation_report.md`](server/evaluation/reports/2026-12-02_evaluation_report.md) *(recorded prior to final UI styling updates; not rerun during this documentation pass to avoid extra Gemini quota consumption)*:
+
+| Metric / Category | Recorded Result | Coverage Detail |
 | --- | --- | --- |
-| **Backend (`npm --prefix server run test:api`)** | **63 / 63 Passed** (`0` failed, `0` skipped) | Auth, RBAC, package isolation, upload/replace/process state machine, startup job recovery, Qdrant/B2 storage, redacted Gemini error diagnostics |
-| **Frontend (`node --test client/test/*.test.js`)** | **12 / 12 Passed** (`0` failed) | `admin-documents-data.js`, `chat-data.js`, `pdf-highlight.js` |
-| **Frontend Lint & Build** | **Passed** (`0` ESLint errors, clean `dist/`) | React hooks, Vite production bundle |
-| **Python PDF Service** | **3 / 3 Passed** | PDF magic-byte validation, native text vs. scanned 300 DPI OCR page numbering |
-| **Evaluation Dataset Validator (`npm --prefix server run evaluate:validate`)** | **`valid: true`** (`25` cases, `0` errors) | Schema validation, role/document/page integrity against corpus |
+| **Overall Pass Rate** | **25 / 25 (`100%`)** | `0` failed, `0` errors, `16` distinct expected NH-48 documents |
+| **Top-5 Document & Page Accuracy** | **100% (`22 / 22`)** | All answerable cases retrieve exact document & expected page in Top 5 |
+| **Citation Accuracy & Completeness** | **100% (`25 / 25`)** | `0` missing citations, `0` fabricated or wrong-page citations |
+| **Expected Fact Coverage & Faithfulness** | **100% (`22 / 22` / `25 / 25`)** | Every key technical figure & grounded refusal matches corpus ground truth |
+| **Access Control Violations** | **0% (`0 / 25`)** | Unauthorized `PKG-02` MOM & `PKG-03` Geotech blocked cleanly (`2/2` RBAC + `1/1` unanswerable) |
+| **Category Breakdown** | **100% across all categories** | Variant A Exact Clause (`5/5`), Circular Amendments (`6/6`), Effective Dates (`3/3`), Tables (`3/3`), OCR Pages (`2/2`), Authorized MOMs (`4/4`), Security & Unanswerable (`3/3`) |
 
 ---
 
-## 16. Evaluation Methodology & 25-Question Dataset
+## 14. Limitations & Deployment Notes
 
-All **25** benchmark cases live in [`server/evaluation/cases.json`](server/evaluation/cases.json) (schema: [`server/evaluation/schema.json`](server/evaluation/schema.json), readable Q&A guide: [`server/evaluation/25_Evaluation_Questions_and_Answers.md`](server/evaluation/25_Evaluation_Questions_and_Answers.md)), grounded against the **25-PDF / 600-page** NH-48 infrastructure corpus across **16 distinct expected documents**.
+1. **Free-Tier Cold Starts (Render):** Both `infra-docs-backend` and `infra-docs-pdf-service` run on Render free-tier web instances and may sleep after inactivity, causing an initial `25–45s` wake delay on the first request after idle periods.
+2. **In-Process Indexing & Restart Recovery:** Admin-triggered **Process / Start Indexing** executes inside [`DocumentIndexingRunner`](server/src/services/document-indexing-runner.service.js) (`MAX_CONCURRENT_INDEXING_JOBS=2`) without a separate background worker daemon. If Render restarts or scales down mid-job, `recoverStaleDocumentJobs()` in [`server/src/server.js`](server/src/server.js) safely resets interrupted `PROCESSING` locks back to `QUEUED` (without false `READY` promotion) so an Admin can retry cleanly. *(Legacy CLI worker [`server/src/workers/document-worker.js`](server/src/workers/document-worker.js) remains only as an optional manual fallback.)*
+3. **Gemini Free-Tier Daily Embedding Quota:** Repeated large PDF indexing can hit Google's free-tier daily embedding request cap (`1,000` requests/day on `gemini-embedding-2`) or dual-stack IPv6 connect timeouts on some Windows networks; all 25 NH-48 corpus PDFs are already indexed and `READY` in Qdrant Cloud and Backblaze B2.
+4. **Live Chat Screenshot Scope:** Existing live user chat history on the hosted deployment contained an earlier test conversation referencing an unattached test document rather than NH-48; read-only verification respected your requirement not to mutate live database conversations.
 
-```powershell
-# Validate dataset schema and corpus references
-npm --prefix server run evaluate:validate
+---
 
-# Run live end-to-end 25-case benchmark (requires active Gemini API quota)
-npm --prefix server run evaluate:live
+## 15. Repository Structure
+
+```text
+InfraDocs/
+├── .env.example                            # Multi-service environment template (no secrets)
+├── .gitignore                              # Excludes .env*, node_modules, .venv, uploads, sample-pdfs, /submission/
+├── README.md                               # Project documentation & deployment guide
+├── SUBMISSION_CLEANUP_AUDIT.md             # Non-destructive repository cleanup & hygiene audit
+├── compose.yaml                            # Local Docker Compose (postgres:17-alpine, qdrant, pdf-service)
+├── start-dev.mjs                           # Unified local startup script
+├── start-infradocs.ps1                     # Windows PowerShell launcher for start-dev.mjs
+├── docs/
+│   └── screenshots/                        # Live deployed UI screenshots (https://infra-docs-assistant.vercel.app/)
+├── client/                                 # React 19 + Vite 8 + PDF.js frontend (Vercel root)
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── eslint.config.js
+│   ├── index.html
+│   ├── package.json
+│   ├── vercel.json                         # SPA route rewrite rules for Vercel
+│   ├── vite.config.js
+│   ├── public/
+│   ├── src/
+│   │   ├── App.jsx                         # Role-protected routes
+│   │   ├── App.css / index.css             # Light SaaS design system & responsive layouts
+│   │   ├── auth/                           # Session context & hooks
+│   │   ├── components/                     # AppShell, ProtectedRoute, PdfCitationModal, roleRoutes
+│   │   ├── hooks/                          # useApiResource (single-flight + AbortController)
+│   │   ├── lib/                            # api.js, pdf-highlight.js
+│   │   └── pages/                          # Login, Dashboard, Packages, Documents, Chat, Admin pages & data helpers
+│   └── test/                               # 13 frontend unit tests (node --test client/test/*.test.js)
+├── pdf-service/                            # FastAPI + PyMuPDF + Tesseract OCR service (Render Docker root)
+│   ├── .env.example
+│   ├── Dockerfile
+│   ├── main.py                             # /health and Bearer-protected /extract endpoints
+│   ├── requirements.txt
+│   └── tests/test_extraction.py            # 3 Python unittest cases
+└── server/                                 # Node.js + Express 5 + Prisma backend (Render Web root)
+    ├── .env.example
+    ├── .env.compose.example
+    ├── package.json
+    ├── evaluation/                         # 25-case benchmark dataset, schema, Q&A reference & reports
+    ├── prisma/
+    │   ├── schema.prisma
+    │   ├── seed.js                         # Dev-only idempotent demo users & packages
+    │   └── migrations/                     # PostgreSQL migrations
+    ├── scripts/                            # Sample PDF generator, corpus seeder, RAG evaluator & Neon/Qdrant/B2 migrators
+    ├── src/
+    │   ├── app.js / server.js              # Express app, startup lock recovery & 0.0.0.0:$PORT listener
+    │   ├── config/                         # env.js, prisma.js
+    │   ├── controllers/                    # Auth, Package, Document, Chat, Admin & Health controllers
+    │   ├── middleware/                     # Authenticate, Authorize, Multer upload, Zod validate, Error handler
+    │   ├── routes/                         # Express routers mounted under /api/*
+    │   ├── services/                       # Hybrid retrieval, Gemini chat/embeddings, Qdrant, B2/local storage, chunking, indexing runner
+    │   ├── utils/                          # Zod schemas, RBAC document access, redacted diagnostics, http errors
+    │   └── workers/document-worker.js      # Optional legacy standalone worker fallback
+    └── test/                               # 63 backend API & unit tests across 5 test files
 ```
-
-**Recorded Live Benchmark Results** ([`server/evaluation/reports/2026-12-02_evaluation_report.md`](server/evaluation/reports/2026-12-02_evaluation_report.md) and [`CLOUD_MIGRATION_REPORT.md`](CLOUD_MIGRATION_REPORT.md)):
-- **Evaluated / Passed:** `25 / 25` (`100%`, `0` errors — verified on both local Docker stack and migrated Neon + Qdrant Cloud + Backblaze B2 stack)
-- **Top-5 Document & Page Accuracy:** `100%` (`22 / 22` answerable cases)
-- **Citation Accuracy & Completeness:** `100%` (`25 / 25`, `0` missing/incorrect citations)
-- **Expected Fact Coverage & Faithfulness:** `100%` (`22 / 22` and `25 / 25`)
-- **Category Breakdown:** Exact Clause / Variant A (`5/5`), Circular Amendments (`6/6`), Effective Dates (`3/3`), Atomic Tables (`3/3`), Scanned OCR Pages (`2/2`), Authorized MOMs (`4/4`), Security & Unanswerable Refusals (`3/3` with `0` RBAC leakage violations)
-
----
-
-## 17. Known Limitations & Current Deployment Status
-
-1. **Deployment Status:** Neon PostgreSQL, Qdrant Cloud (`89` active vectors), and Backblaze B2 (`26` PDFs covering all `25` active corpus docs) are migrated and verified, while **production hosting on Render and Vercel has not yet been deployed live** (manual dashboard deployment per [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)).
-2. **Gemini Free-Tier Embedding Quota & IPv6 Timeout:** During repeated indexing experiments after the 25-PDF corpus was indexed, a test upload (`newdoc`, `225` chunks) failed before response with `UND_ERR_CONNECT_TIMEOUT` (observed alongside IPv6 connect timeouts on Windows while IPv4 succeeded) and live diagnostic probing confirmed the free-tier daily quota (`1,000` `embed_content_free_tier_requests/day` on `gemini-embedding-2`) is temporarily exhausted (`HTTP 429 RESOURCE_EXHAUSTED`). All **25 previously indexed NH-48 documents remain `READY` and searchable**, while indexing additional new PDFs requires quota availability or paid billing.
-3. **In-Process Indexing Restart Sensitivity:** Admin-triggered tasks run asynchronously inside the Node web process; server restarts cancel active loops until startup recovery resets them to `QUEUED` for Admin retry.
-4. **Local Database Configuration Note:** When cloud env values (`Neon`) are placed in `server/.env`, local `npm --prefix server run test:api` runs should pass local `DATABASE_URL` / `DIRECT_URL` so tests do not mutate cloud state.
-5. **Corporate Proxy Docker Builds & Video Capture:** Hosts behind intercepting TLS proxies cannot build `FROM python:3.12-slim` directly (`compose.yaml` bind-mounts `./pdf-service` code locally as a workaround). Screen recording (`.mp4`) is manual via [`submission/DEMO_RECORDING_SCRIPT.md`](submission/DEMO_RECORDING_SCRIPT.md).
-
----
-
-## 18. Development Demo Credentials
-
-Seeded idempotently by `npm --prefix server run db:seed` strictly for development and panel demonstrations (automatically blocked when `NODE_ENV=production`):
-
-| Role | Email | Password | Package Access |
-| --- | --- | --- | --- |
-| `ADMIN` | `admin@gmail.com` | `admin123` | All packages + Upload / Process / Replace / Users / Feedback |
-| `HEAD_OFFICE` | `headoffice@gmail.com` | `head123` | All packages (`PKG-01`, `PKG-02`, `PKG-03`, Global) |
-| `ENGINEER` | `engineer1@gmail.com` | `engineer1` | `PKG-01` + Global only |
-| `ENGINEER` | `engineer2@gmail.com` | `engineer2` | `PKG-02` + Global only |
-| `ENGINEER` | `engineer3@gmail.com` | `engineer3` | `PKG-03` + Global only |
-
----
-
-## 19. Demo Instructions & Submission Checklist
-
-- **Step-by-Step 4-Minute Walkthrough:** Follow [`submission/DEMO_RECORDING_SCRIPT.md`](submission/DEMO_RECORDING_SCRIPT.md) covering Admin document upload/processing, Variant A `Clause 13.3` streaming & PDF.js highlights, Circular `02`/`03` amendment precedence, `PKG-02` RBAC isolation vs. Head Office, Table `4.2` & scanned OCR Page `58`, and `M35 -> M40` replacement.
-- **Submission Artifacts:**
-  - [`README.md`](README.md) — Updated complete project & cloud deployment guide
-  - [`submission/InfraDocs_Assignment_3_Presentation.pptx`](submission/InfraDocs_Assignment_3_Presentation.pptx) — 12-slide final presentation with architecture/workflow diagrams and verified UI screenshots
-  - [`submission/README_SUBMISSION_CHECKLIST.md`](submission/README_SUBMISSION_CHECKLIST.md) — Final deliverable checklist
-  - [`InfraDocs_Final_Assignment_3_Report.md`](InfraDocs_Final_Assignment_3_Report.md), [`CLOUD_MIGRATION_REPORT.md`](CLOUD_MIGRATION_REPORT.md), and [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md)
-
----
-
-## 20. Future Improvements
-
-- **Batch Embedding API Support (`:batchEmbedContents`):** Reduce embedding HTTP requests by up to 100× (e.g., 225 chunks in 3 requests instead of 225) and checkpoint embedded chunks so retries resume cleanly.
-- **IPv4-First Connection Strategy:** Enforce IPv4-first DNS/Undici dispatch for external Gemini API calls on dual-stack hosts with broken IPv6 egress.
-- **Fail-Fast Daily Quota Handling:** Detect `EmbedContentRequestsPerDay` `429` errors immediately instead of waiting on bounded retries, and surface actionable reset timing to Admins.
-- **Automated Cloud CI/CD & E2E Regression Pipeline:** Wire GitHub Actions for backend/frontend/PDF test gates and automated Playwright visual checks prior to Render and Vercel deployments.
