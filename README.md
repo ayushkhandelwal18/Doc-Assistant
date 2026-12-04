@@ -124,6 +124,30 @@ Screenshots from the hosted frontend at `https://infra-docs-assistant.vercel.app
 | :---: |
 | ![Chat Assistant](docs/screenshots/08-chat-assistant.png) |
 
+### Engineer Chat, Source Citations & PDF Highlighting
+
+The sequence below shows the end-to-end question-answering workflow from an Engineer (`PKG-01`) workspace on the deployed application:
+
+1. **Question and Grounded Answer:** Engineer 1 asks about highway construction noise limits and dust-control measures. InfraDocs retrieves authorized project documents and streams bulleted answers with inline `[Document Title, Page]` references (`70 dB (A)`, `50 dB (A)`, `45 dB (A)` from Pages 12 and 13).
+
+   ![Engineer Chat Question and Cited Answer](docs/screenshots/13-engineer-chat-answer.jpg)
+
+2. **Verified Sources List:** Beneath the response, `VERIFIED SOURCES (4)` lists each supporting document and page reference with direct `Open PDF` links.
+
+   ![Verified Sources with Open PDF Links](docs/screenshots/14-chat-verified-sources.jpg)
+
+3. **Cited PDF Page Highlighting (Noise Limits — Page 12):** Clicking `Open PDF` on a Page 12 source opens the integrated PDF.js modal directly at Page `12` of `50` (`Clause 111.1`) and highlights the matching noise-limit lines on the page.
+
+   ![PDF Viewer Highlighting Noise Limits on Page 12](docs/screenshots/15-pdf-citation-noise-page12.jpg)
+
+4. **Cited PDF Page Highlighting (Dust Control — Page 13):** Opening a Page 13 citation navigates to Page `13` of `50` and highlights `Clause 111.5 Precautions against Dust`.
+
+   ![PDF Viewer Highlighting Dust Control Clause on Page 13](docs/screenshots/16-pdf-citation-dust-page13.jpg)
+
+5. **Closest Relevant Passages and Feedback:** Expanding `Closest relevant passages (3)` lets users inspect supporting retrieved chunks across accessible documents (such as the Environmental & Dust Control Compliance Manual and Bidding Documents) and rate the response (`Helpful` saved).
+
+   ![Closest Relevant Passages and Saved Helpful Feedback](docs/screenshots/17-chat-passages-feedback-saved.jpg)
+
 ---
 
 ## 5. Architecture
