@@ -29,6 +29,7 @@ InfraDocs is a document Q&A and review application for civil and highway infrast
 InfraDocs was built to make large infrastructure document sets easier to search and review without losing track of source clauses, package boundaries, or circular updates.
 
 ### Problems It Addresses
+
 - **Scattered engineering records:** Project requirements are spread across Conditions of Contract, Technical Specifications, Quality Assurance Manuals, Design Reports, site MOMs, and sequential Policy Circulars.
 - **Ungrounded LLM answers:** General chatbots often guess numerical values or specifications when project documents do not contain the answer.
 - **Circular amendments:** Sequential circulars revise earlier clauses over time, so answering from the base contract without checking effective dates produces outdated guidance.
@@ -36,6 +37,7 @@ InfraDocs was built to make large infrastructure document sets easier to search 
 - **Clauses, tables, and scanned pages:** Pure semantic search often misses exact clause references (`Clause 13.3`, `Clause 1704`, `Section 15.29`), splits multi-row tables across chunks, or skips scanned bitmap pages without OCR.
 
 ### Users and Core Use Cases
+
 | Role | Who Uses It | Primary Tasks |
 | --- | --- | --- |
 | `ADMIN` | Document controllers and system administrators | Upload and replace PDFs, assign packages and circular amendment metadata, trigger indexing via Process / Start Indexing, manage engineer accounts, and review feedback and evaluation reports. |
@@ -62,8 +64,6 @@ Render free-tier instances sleep after inactivity. If the backend or PDF service
 
 ## 3. Demo Login Credentials
 
-Demo accounts are defined in [`server/prisma/seed.js`](server/prisma/seed.js) for workspace walkthroughs and local development. The seed script blocks itself if `NODE_ENV=production`.
-
 | Role | Email | Password | Document Scope |
 | --- | --- | --- | --- |
 | `ADMIN` | `admin@gmail.com` | `admin123` | All packages + upload, replace, indexing, users, feedback |
@@ -72,8 +72,6 @@ Demo accounts are defined in [`server/prisma/seed.js`](server/prisma/seed.js) fo
 | `ENGINEER` (`PKG-02`) | `engineer2@gmail.com` | `engineer2` | `PKG-02` and global documents only |
 | `ENGINEER` (`PKG-03`) | `engineer3@gmail.com` | `engineer3` | `PKG-03` and global documents only |
 
-For your own production deployment, avoid seeding demo accounts and create team accounts from `/admin/users`.
-
 ---
 
 ## 4. Features & Live UI Screenshots
@@ -81,6 +79,7 @@ For your own production deployment, avoid seeding demo accounts and create team 
 Screenshots from the hosted frontend at `https://infra-docs-assistant.vercel.app/`:
 
 ### Sign-In & Overview Dashboard
+
 - **Role-based authentication (`/login`):** Uses bcrypt password verification and `HttpOnly` JWT session cookies (`SameSite=None; Secure` across Vercel and Render).
 - **Overview (`/admin`, `/head-office`, `/engineer`):** Displays accessible package and document counts, role badge, and quick navigation cards.
 
@@ -89,6 +88,7 @@ Screenshots from the hosted frontend at `https://infra-docs-assistant.vercel.app
 | ![Login Screen](docs/screenshots/01-login.png) | ![Overview Dashboard](docs/screenshots/02-overview-dashboard.png) |
 
 ### Package Isolation & Document Library
+
 - **Package scope (`/packages`):** `ADMIN` and `HEAD_OFFICE` accounts view all three packages (`PKG-01`, `PKG-02`, `PKG-03`), while `Engineer 1` sees only `PKG-01`.
 - **Document library (`/documents`):** Supports text search, status filtering, and click-to-open PDF viewing for every authorized file.
 
@@ -101,6 +101,7 @@ Screenshots from the hosted frontend at `https://infra-docs-assistant.vercel.app
 | ![Documents Library](docs/screenshots/04-documents-library.png) | ![PDF.js Viewer](docs/screenshots/09-pdf-viewer.png) |
 
 ### Admin Document Management & Manual Indexing
+
 - **Lifecycle controls (`/admin/documents`):** Tracks total, `READY`, `PROCESSING`, and `FAILED` documents. Uploaded PDFs start in `QUEUED` and wait until an Admin clicks **Process / Start Indexing**. Active jobs poll `GET /api/documents/:documentId/status` per row so the table stays in place without flickering.
 - **Version replacement:** Uploading a new PDF version keeps the active `READY` version searchable until the new version finishes indexing and swaps atomically.
 
@@ -109,6 +110,7 @@ Screenshots from the hosted frontend at `https://infra-docs-assistant.vercel.app
 | ![Admin Document Management](docs/screenshots/05-admin-document-management.png) | ![Admin Document Table](docs/screenshots/05b-admin-documents-table.png) |
 
 ### User Management, Feedback & Evaluation View
+
 - **User management (`/admin/users`):** Lets Admins create package-scoped engineer accounts without returning password hashes.
 - **Feedback & evaluation metrics (`/admin/feedback`):** Shows user ratings/comments alongside recorded 25-case benchmark scores.
 
@@ -117,12 +119,9 @@ Screenshots from the hosted frontend at `https://infra-docs-assistant.vercel.app
 | ![Admin Users](docs/screenshots/06-admin-users.png) | ![Feedback and Evaluations](docs/screenshots/07-feedback-evaluations.png) |
 
 ### Grounded Chat Assistant
+
 - **Chat workspace (`/chat`):** Includes package-scope filtering, conversation history (create, rename, delete), an immediate-clear composer (`Enter` sends, `Shift+Enter` adds a newline), SSE token streaming, `[Document Title, Page]` citations, `VERIFIED SOURCES` cards, `Closest relevant passages`, and rating controls.
 - Clicking any `VERIFIED SOURCES` card opens [`PdfCitationModal.jsx`](client/src/components/PdfCitationModal.jsx) at the cited page with TextLayer passage highlighting.
-
-| Chat Assistant Workspace (`/chat`) |
-| :---: |
-| ![Chat Assistant](docs/screenshots/08-chat-assistant.png) |
 
 ### Engineer Chat, Source Citations & PDF Highlighting
 
@@ -167,6 +166,7 @@ flowchart LR
 ```
 
 ### Service Responsibilities
+
 - **Vercel Frontend ([`client/`](client/)):** Role-guarded React SPA, row-level Admin status polling, SSE chat UI, and PDF.js canvas + TextLayer viewer.
 - **Render Node Backend ([`server/`](server/)):** Session authentication (`HttpOnly` JWT cookies), package-level RBAC, document upload/replace APIs, bounded in-process `DocumentIndexingRunner`, hybrid retrieval engine, citation validator, and authenticated PDF streaming proxy.
 - **Render PDF/OCR Service ([`pdf-service/`](pdf-service/)):** Stateless FastAPI container using PyMuPDF (`fitz`) for page text, `find_tables()` table extraction, and 300 DPI Tesseract OCR when a page has fewer than 50 non-whitespace characters.
@@ -198,6 +198,19 @@ flowchart TD
     U --> V["Render Answer & [Doc, Page] Cards\n(Or Refusal Message When Unsupported)"]
     V --> W["PDF.js Modal Opens Cited Page\nPrivate Backend Proxy Streams PDF + Highlights Passage"]
 ```
+
+### Variant A — Exact Clause Retrieval
+
+Questions that ask for a specific clause (such as `What does Clause 13.3 say?` or `What does Clause 1704 say?`) are handled through an exact-clause retrieval path in addition to normal vector and keyword search.
+
+- **Clause detection:** `clauseFromQuestion()` in [`hybrid-retrieval.service.js`](server/src/services/hybrid-retrieval.service.js) extracts references like `Clause 13.3`, `Section 15.29`, `Clause 1704`, or nested dotted clause numbers such as `4.12.3`.
+- **Bypassing low vector scores:** In parallel with Qdrant semantic search and PostgreSQL full-text search, `findExactClauseRows()` queries authorized `DocumentChunk` rows directly in PostgreSQL and checks strict clause boundaries with `hasClauseBoundary()` so related numbers like `4.1` and `4.1.2` do not collide.
+- **Priority ranking:** Exact-clause matches receive an RRF score weight of `10` (compared to `1` for standard semantic and keyword results) before candidate sorting and truncation, placing the requested clause first even when semantic similarity ranks it low.
+- **Original wording and citations:** When `isExactClauseQuery` matches phrases like `"What does Clause ... say?"`, `buildSystemInstruction()` in [`chat.service.js`](server/src/services/chat.service.js) instructs Gemini to quote the clause word for word, `resolveCitationPageNumber()` maps the passage to its exact printed page inside multi-page chunks, and `validateAnswerLine()` enforces valid `[Document Title, Page]` citations.
+
+**Example Question and Expected Behaviour**
+- **Question:** `What does Clause 13.3 say?`
+- **Expected Behaviour:** Retrieves Clause 13.3 from `Conditions of Contract (NH-48)` even if other sections score higher in Qdrant, quotes the full wording on Variation responses (`14 days`, updated programme impact assessment, detailed rate analysis, unaffected works, and numbered Variation Orders), and attaches the `[Conditions of Contract (NH-48), Page 4]` citation.
 
 ---
 
@@ -246,6 +259,7 @@ For local development, PostgreSQL (`:5432`), Qdrant (`:6333`), and the FastAPI P
 A fresh local Docker setup starts with an empty PostgreSQL database, empty Qdrant index, and empty local `uploads/` directory. It does not automatically download production PDFs or Neon records; see [Sample PDFs & Document Import](#12-sample-pdfs--document-import) to populate local data.
 
 ### Step 1: Clone and Install Dependencies
+
 ```powershell
 git clone https://github.com/ayushkhandelwal18/Doc-Assistant.git
 cd Doc-Assistant
@@ -254,14 +268,18 @@ npm --prefix client install
 ```
 
 ### Step 2: Configure Local Environment Files
+
 Copy the template files without committing `.env` files to Git:
+
 ```powershell
 if (-not (Test-Path .\server\.env)) { Copy-Item .\server\.env.example .\server\.env }
 if (-not (Test-Path .\server\.env.compose)) { Copy-Item .\server\.env.compose.example .\server\.env.compose }
 if (-not (Test-Path .\pdf-service\.env)) { Copy-Item .\pdf-service\.env.example .\pdf-service\.env }
 if (-not (Test-Path .\client\.env)) { Copy-Item .\client\.env.example .\client\.env }
 ```
+
 Update `server\.env`, `server\.env.compose`, and `pdf-service\.env`:
+
 - Match `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` with `DATABASE_URL` and `DIRECT_URL` (`localhost:5432`).
 - Set identical `PDF_SERVICE_TOKEN` values in `server\.env` and `pdf-service\.env`.
 - Set `JWT_SECRET` to a random string of at least 32 characters.
@@ -269,13 +287,17 @@ Update `server\.env`, `server\.env.compose`, and `pdf-service\.env`:
 - Keep `NODE_ENV=development`, `STORAGE_DRIVER=local`, and `QDRANT_URL=http://localhost:6333`.
 
 ### Step 3: Start Docker Services, Migrations, and Seed Data
+
 **Option A — Unified local launcher ([`start-infradocs.ps1`](start-infradocs.ps1) / [`start-dev.mjs`](start-dev.mjs)):**
+
 ```powershell
 powershell -File .\start-infradocs.ps1
 ```
+
 Pass `-Build` to rebuild the `pdf-service` container image, or `-SkipCorpus` to skip checking `server/sample-pdfs`.
 
 **Option B — Manual step-by-step commands:**
+
 ```powershell
 # 1. Start PostgreSQL, Qdrant, and PDF/OCR containers
 docker compose up -d
@@ -289,6 +311,7 @@ npm --prefix server run db:seed
 npm --prefix server start
 npm --prefix client run dev
 ```
+
 Open `http://localhost:5173` in your browser (`http://127.0.0.1:3000/api/health` for API health).
 
 ---
@@ -311,6 +334,7 @@ Open `http://localhost:5173` in your browser (`http://127.0.0.1:3000/api/health`
 Environment variables are grouped by deployment target below. Keep all secret values out of Git and client-side `VITE_*` bundles.
 
 ### Render Backend Web Service (`server/`)
+
 | Variable | Requirement | Example Placeholder | Purpose |
 | --- | --- | --- | --- |
 | `NODE_ENV` | Required in prod | `production` | Selects `QDRANT_CLUSTER_ENDPOINT`, `b2` storage default, `Secure` cookies, and strict CORS |
@@ -341,6 +365,7 @@ Environment variables are grouped by deployment target below. Keep all secret va
 | `MAX_CONCURRENT_INDEXING_JOBS` | Optional | `2` | Bounded in-process indexing concurrency (`1–10`) |
 
 ### Render PDF / OCR Docker Service (`pdf-service/`)
+
 | Variable | Requirement | Example Placeholder | Purpose |
 | --- | --- | --- | --- |
 | `PDF_SERVICE_TOKEN` | Required | `<shared-64-char-token>` | Must match backend; `/extract` returns `503` if unset |
@@ -350,11 +375,13 @@ Environment variables are grouped by deployment target below. Keep all secret va
 | `TESSERACT_LANGUAGE` | Optional | `eng` | Installed Tesseract language pack (`tesseract-ocr-eng`) |
 
 ### Vercel Frontend (`client/`)
+
 | Variable | Requirement | Example Placeholder | Purpose |
 | --- | --- | --- | --- |
 | `VITE_API_URL` | Required in prod | `https://infra-docs-backend.onrender.com/api` | API base URL; defaults locally to `http://localhost:3000/api` |
 
 ### Local Docker Overrides (`server/.env` & `server/.env.compose`)
+
 | Variable | File | Example Placeholder | Purpose |
 | --- | --- | --- | --- |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `server/.env.compose` | `infradocs`, `infradocs_dev`, `<local-password>` | Docker PostgreSQL container initialization |
@@ -366,12 +393,14 @@ Environment variables are grouped by deployment target below. Keep all secret va
 ## 12. Sample PDFs & Document Import
 
 The repository includes [`server/scripts/generate_sample_pdfs.py`](server/scripts/generate_sample_pdfs.py) and [`server/scripts/seed-sample-corpus.js`](server/scripts/seed-sample-corpus.js) to build a 25-PDF (600-page) sample highway project corpus:
+
 - Conditions of Contract (`NH48-CON-001`, 80 pages) and Technical Specifications (`NH48-TS-002`, 100 pages)
 - Quality Assurance Manual (`NH48-QM-003`, 60 pages, including Table 4.2 and two scanned OCR addendum pages at Pages 58–59)
 - Six sequential Circulars (`NH48-CIR-001` through `NH48-CIR-006`, including a future-dated `2099-01-01` proposal)
 - Package-scoped MOMs (`PKG-01`, `PKG-02`, `PKG-03`), Geotech, Drainage, Pavement, Bridge, Safety, and Environmental documents
 
 To generate and register the sample corpus locally:
+
 ```powershell
 New-Item -ItemType Directory -Force -Path .\server\sample-pdfs | Out-Null
 docker run --rm -v "${PWD}\server\scripts:/scripts:ro" -v "${PWD}\server\sample-pdfs:/out" infradocs-pdf-service python /scripts/generate_sample_pdfs.py /out
@@ -379,6 +408,7 @@ node .\server\scripts\seed-sample-corpus.js
 ```
 
 To import your own permitted PDFs:
+
 1. Open `/admin/documents` as an Admin.
 2. Upload the PDF, fill in title, document type, dates, package scope (`All Packages` or selected packages), and optional circular amendment fields (`amendsDocumentId`, `targetClauseNumber`).
 3. Click **Process / Start Indexing** on the `QUEUED` row and wait for status to transition to `READY`.
@@ -390,6 +420,7 @@ Both `server/uploads/` and `server/sample-pdfs/` are listed in [`.gitignore`](.g
 ## 13. Tests & Evaluation Results
 
 ### Automated Code Tests
+
 Backend API tests write temporary records using `DATABASE_URL`; when running tests locally, make sure `server/.env` points `DATABASE_URL` and `DIRECT_URL` at local Docker PostgreSQL (`127.0.0.1:5432`) rather than Neon.
 
 | Suite | Command | Result | Coverage |
@@ -399,11 +430,13 @@ Backend API tests write temporary records using `DATABASE_URL`; when running tes
 | PDF / OCR Container Tests | `docker compose exec -T pdf-service python -m unittest discover -s tests -v` | 3 passed, 0 failed | PDF header/MIME checks, native text vs. 300 DPI OCR extraction, 1-based page numbers |
 
 ### Build, Lint & Dataset Checks
+
 - `npm --prefix client run lint`: passed with 0 ESLint errors.
 - `npm --prefix client run build`: passed (`46` modules bundled to `client/dist/`).
 - `npm --prefix server run evaluate:validate`: returned `valid: true` (`25` cases, `0` schema errors).
 
 ### Recorded Live RAG Evaluation
+
 A 25-case live RAG evaluation (`npm --prefix server run evaluate:live`) is stored in [`server/evaluation/cases.json`](server/evaluation/cases.json), [`server/evaluation/25_Evaluation_Questions_and_Answers.md`](server/evaluation/25_Evaluation_Questions_and_Answers.md), [`server/evaluation/report.md`](server/evaluation/report.md), and [`server/evaluation/reports/2026-12-02_evaluation_report.md`](server/evaluation/reports/2026-12-02_evaluation_report.md). Those recorded runs cover 16 distinct documents across the 25-PDF NH-48 corpus and are not automatically rerun during code tests to avoid consuming Gemini quota:
 
 | Metric / Category | Recorded Score | Notes |
