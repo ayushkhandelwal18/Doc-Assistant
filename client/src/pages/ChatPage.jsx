@@ -14,6 +14,7 @@ import {
   normalizeMessageList,
   normalizePackageList,
   parseMessageBlocks,
+  restoreComposerDraft,
 } from './chat-data.js';
 
 const INSUFFICIENT_EVIDENCE_TEXT =
@@ -56,6 +57,23 @@ function ThumbIcon({ up = true }) {
       ) : (
         <path d="M5.5 8.8 7.8 13.5a1.2 1.2 0 0 0 2.2-.7v-2.6h2.8a1.2 1.2 0 0 0 1.2-1.4l-.8-5a1.3 1.3 0 0 0-1.3-1.1H5.5v6.1ZM2.5 2.7h3v6.1h-3V2.7Z" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
       )}
+    </svg>
+  );
+}
+
+function SparkIcon() {
+  return (
+    <svg viewBox="0 0 18 18" width="17" height="17" fill="none" aria-hidden="true">
+      <path d="M9 2.2 10.6 6.4 14.8 8 10.6 9.6 9 13.8 7.4 9.6 3.2 8 7.4 6.4 9 2.2Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+      <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="m13.2 13.2 3.8 3.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
@@ -393,7 +411,10 @@ export default function ChatPage() {
     onCompleted(completed);
   }
 
-  async function sendQuestion(text, conversationId, requestId) {
+  async function sendQuestion(text, conversationId, requestId, {
+    restoreDraftOnPreAcceptFailure = false,
+    submittedDraft = text,
+  } = {}) {
     if (sendMessageLock.current) return;
     sendMessageLock.current = true;
     const userTempId = `user-${requestId}`;
@@ -421,6 +442,7 @@ export default function ChatPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     let partial = '';
+    let acceptedByServer = false;
     try {
       const response = await fetch(
         `${API_BASE_URL}/chat/conversations/${conversationId}/stream`,
@@ -432,6 +454,9 @@ export default function ChatPage() {
           signal: controller.signal,
         },
       );
+      if (response.ok) {
+        acceptedByServer = true;
+      }
       await loadSse(
         response,
         (delta) => {
@@ -455,12 +480,14 @@ export default function ChatPage() {
       );
       setActiveId(conversationId);
       retryRef.current = null;
-      setQuestion('');
       setPartialAnswer('');
       await loadWorkspace();
     } catch (requestError) {
       setActiveId(conversationId);
       retryRef.current = { text, conversationId, requestId };
+      if (!acceptedByServer && restoreDraftOnPreAcceptFailure && requestError.name !== 'AbortError') {
+        setQuestion((current) => restoreComposerDraft(current, submittedDraft));
+      }
       setError(requestError.name === 'AbortError'
         ? 'Generation cancelled. Your question is saved; retry to continue.'
         : requestError.message);
@@ -478,15 +505,25 @@ export default function ChatPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    const text = question.trim();
-    if (!text || sending) return;
+    const rawInput = question;
+    const text = rawInput.trim();
+    if (!text || sending || createConversationLock.current || sendMessageLock.current) return;
+
+    setError('');
+    setQuestion('');
     const conversationId = activeId ?? await createConversation({ activate: false });
-    if (!conversationId) return;
+    if (!conversationId) {
+      setQuestion((current) => restoreComposerDraft(current, rawInput));
+      return;
+    }
     const requestId = retryRef.current?.text === text
       && retryRef.current.conversationId === conversationId
       ? retryRef.current.requestId
       : crypto.randomUUID();
-    await sendQuestion(text, conversationId, requestId);
+    await sendQuestion(text, conversationId, requestId, {
+      restoreDraftOnPreAcceptFailure: true,
+      submittedDraft: rawInput,
+    });
   }
 
   async function retryQuestion() {
@@ -761,7 +798,7 @@ export default function ChatPage() {
             >
               Conversations
             </button>
-            <span className="chat-status-mark" aria-hidden="true">✳</span>
+            <span className="chat-status-mark" aria-hidden="true"><SparkIcon /></span>
             <div className="chat-topbar-title-group">
               <strong title={activeConversation?.title || 'InfraDocs assistant'}>
                 {activeConversation?.title || 'InfraDocs assistant'}
@@ -776,7 +813,7 @@ export default function ChatPage() {
           {loadingMessages && <p className="state-message">Loading messages…</p>}
           {!activeId && !loadingMessages && (
             <div className="chat-welcome">
-              <span className="chat-welcome-icon" aria-hidden="true">⌕</span>
+              <span className="chat-welcome-icon" aria-hidden="true"><SearchIcon /></span>
               <p className="eyebrow">ASK YOUR PROJECT LIBRARY</p>
               <h2>Find the exact detail you need.</h2>
               <p>
@@ -955,7 +992,9 @@ export default function ChatPage() {
               value={question}
               rows={3}
               maxLength={4000}
-              placeholder="Ask a question or refer to a clause (e.g., What is Leadership and commitment?)…"
+              placeholder={sending
+                ? 'Generating grounded response…'
+                : 'Ask a question or refer to a clause (e.g., What does Clause 13.3 say?)…'}
               onChange={(event) => setQuestion(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey) {

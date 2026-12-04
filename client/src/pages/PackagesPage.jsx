@@ -3,6 +3,15 @@ import { useAuth } from '../auth/useAuth.js';
 import { useApiResource } from '../hooks/useApiResource.js';
 import { apiRequest } from '../lib/api.js';
 
+function PackageIcon() {
+  return (
+    <svg viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true">
+      <path d="M9 2.4 2.8 5.8 9 9.2l6.2-3.4L9 2.4Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="m2.8 9.2 6.2 3.4 6.2-3.4M2.8 12.2 9 15.6l6.2-3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export default function PackagesPage() {
   const { user } = useAuth();
   const [refreshKey, setRefreshKey] = useState(0);
@@ -127,7 +136,7 @@ export default function PackagesPage() {
             {packages.map((packageRecord) => (
               <article className="package-card" key={packageRecord.id}>
                 <div className="package-card-top">
-                  <span className="package-symbol" aria-hidden="true">⌂</span>
+                  <span className="package-symbol" aria-hidden="true"><PackageIcon /></span>
                   <span className="package-code">{packageRecord.code}</span>
                 </div>
                 {editingId === packageRecord.id ? (

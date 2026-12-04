@@ -256,11 +256,25 @@ export default function AdminDocumentsPage() {
   const [details, setDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const mutationEpochRef = useRef(0);
   const documentsRef = useRef([]);
   const { data: packageData, loading: packagesLoading, error: packagesError } = useApiResource('/packages');
   const packages = packageData?.packages ?? [];
   const stats = useMemo(() => computeDocumentStats(documents), [documents]);
+  const filteredDocuments = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return documents.filter((document) => {
+      const effectiveStatus = document.latestVersion?.status ?? document.status;
+      if (statusFilter !== 'ALL' && document.status !== statusFilter && effectiveStatus !== statusFilter) {
+        return false;
+      }
+      if (!query) return true;
+      const haystack = `${document.title} ${document.documentNumber ?? ''} ${document.type} ${packageNames(document)}`.toLocaleLowerCase();
+      return haystack.includes(query);
+    });
+  }, [documents, searchQuery, statusFilter]);
   const pendingIdsKey = useMemo(
     () => documents.filter(hasPendingDocumentState).map((document) => document.id).join(','),
     [documents],
@@ -584,7 +598,33 @@ export default function AdminDocumentsPage() {
             <span className="eyebrow">DOCUMENT LIBRARY</span>
             <h2>Project documents</h2>
           </div>
-          <span className="count-chip">{stats.total} documents</span>
+          <div className="panel-heading-controls">
+            {documents.length > 0 && (
+              <>
+                <input
+                  type="search"
+                  className="filter-input"
+                  placeholder="Search title, reference, or package…"
+                  aria-label="Filter admin documents"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                />
+                <select
+                  className="filter-select"
+                  aria-label="Filter admin documents by status"
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                >
+                  <option value="ALL">All statuses</option>
+                  <option value="READY">Ready</option>
+                  <option value="QUEUED">Queued</option>
+                  <option value="PROCESSING">Processing</option>
+                  <option value="FAILED">Failed</option>
+                </select>
+              </>
+            )}
+            <span className="count-chip">{stats.total} documents</span>
+          </div>
         </div>
         {initialLoading && <p className="state-message">Loading documents…</p>}
         {!initialLoading && loadError && documents.length === 0 && (
@@ -597,7 +637,13 @@ export default function AdminDocumentsPage() {
             <p>Upload a project PDF above. Its extraction and indexing status will appear here.</p>
           </div>
         )}
-        {!initialLoading && documents.length > 0 && (
+        {!initialLoading && documents.length > 0 && filteredDocuments.length === 0 && (
+          <div className="empty-state">
+            <h2>No matching documents</h2>
+            <p>Adjust your search term or status filter to view documents.</p>
+          </div>
+        )}
+        {!initialLoading && filteredDocuments.length > 0 && (
           <div className="table-scroll">
             <table className="document-table">
               <thead>
@@ -612,7 +658,7 @@ export default function AdminDocumentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {documents.map((document) => {
+                {filteredDocuments.map((document) => {
                   const latestStatus = document.latestVersion?.status ?? document.status;
                   const hasInactivePendingVersion = Boolean(
                     document.status === 'READY'

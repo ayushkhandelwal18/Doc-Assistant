@@ -8,6 +8,7 @@ import {
   normalizeConversationList,
   normalizeMessageList,
   parseMessageBlocks,
+  restoreComposerDraft,
 } from '../src/pages/chat-data.js';
 
 test('new conversation responses without messages normalize to an empty preview list', () => {
@@ -86,4 +87,9 @@ test('extractCitedHint isolates lines matching the clicked citation tag', () => 
     { documentTitle: 'Doc 1', pageNumber: 7 },
   );
   assert.equal(hint, 'Line A.');
+});
+
+test('restoreComposerDraft restores failed pre-acceptance question without overwriting new typing', () => {
+  assert.equal(restoreComposerDraft('', 'What does Clause 13.3 say?'), 'What does Clause 13.3 say?');
+  assert.equal(restoreComposerDraft('New follow-up draft', 'Old question'), 'New follow-up draft');
 });

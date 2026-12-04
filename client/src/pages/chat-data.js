@@ -178,3 +178,10 @@ export function normalizeFeedbackResponse(value) {
   if (!feedback) throw new Error('The feedback response was invalid.');
   return feedback;
 }
+
+export function restoreComposerDraft(currentDraft, submittedDraft) {
+  if (typeof currentDraft === 'string' && currentDraft.length > 0) {
+    return currentDraft;
+  }
+  return typeof submittedDraft === 'string' ? submittedDraft : '';
+}

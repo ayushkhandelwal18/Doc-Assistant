@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import PdfCitationModal from '../components/PdfCitationModal.jsx';
 import { useApiResource } from '../hooks/useApiResource.js';
 
@@ -33,7 +33,21 @@ export default function DocumentsPage() {
   const { data, loading, error } = useApiResource('/documents');
   const [activeDocument, setActiveDocument] = useState(null);
   const [viewerError, setViewerError] = useState('');
-  const documents = data?.documents ?? [];
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const documents = useMemo(() => data?.documents ?? [], [data]);
+  const filteredDocuments = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return documents.filter((document) => {
+      if (statusFilter !== 'ALL' && document.status !== statusFilter) return false;
+      if (!query) return true;
+      const pkgText = document.isGlobal
+        ? 'all packages'
+        : (document.packages?.map(({ code }) => code).join(' ') || document.package?.code || '');
+      const haystack = `${document.title} ${document.documentNumber ?? ''} ${document.type} ${pkgText}`.toLocaleLowerCase();
+      return haystack.includes(query);
+    });
+  }, [documents, searchQuery, statusFilter]);
 
   function handleOpenDocument(document) {
     if (document.status !== 'READY') {
@@ -85,6 +99,36 @@ export default function DocumentsPage() {
       </section>
 
       <section className="data-panel">
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">AVAILABLE FILES</p>
+            <h2>Document library</h2>
+          </div>
+          {documents.length > 0 && (
+            <div className="panel-heading-controls">
+              <input
+                type="search"
+                className="filter-input"
+                placeholder="Search title, reference, or package…"
+                aria-label="Filter documents"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+              <select
+                className="filter-select"
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+              >
+                <option value="ALL">All statuses</option>
+                <option value="READY">Ready</option>
+                <option value="QUEUED">Queued</option>
+                <option value="PROCESSING">Processing</option>
+                <option value="FAILED">Failed</option>
+              </select>
+            </div>
+          )}
+        </div>
         {loading && <p className="state-message">Loading documents…</p>}
         {!loading && error && <p className="state-message state-error" role="alert">{error}</p>}
         {!loading && !error && documents.length === 0 && (
@@ -94,7 +138,13 @@ export default function DocumentsPage() {
             <p>Documents will appear here when an administrator adds them to a project package.</p>
           </div>
         )}
-        {!loading && !error && documents.length > 0 && (
+        {!loading && !error && documents.length > 0 && filteredDocuments.length === 0 && (
+          <div className="empty-state">
+            <h2>No matching documents</h2>
+            <p>Try clearing your search or status filter.</p>
+          </div>
+        )}
+        {!loading && !error && filteredDocuments.length > 0 && (
           <div className="table-scroll">
             <table>
               <thead>
@@ -107,7 +157,7 @@ export default function DocumentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {documents.map((document) => (
+                {filteredDocuments.map((document) => (
                   <tr
                     key={document.id}
                     className="document-row-clickable"

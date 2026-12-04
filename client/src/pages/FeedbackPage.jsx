@@ -73,6 +73,20 @@ export default function FeedbackPage() {
                 ? ' A Gemini key is configured; this report records only evaluations actually run.'
                 : ' Gemini is not configured; no live generation was attempted.'}
             </p>
+            <div className="eval-summary-bar" aria-label="Evaluation metric highlights">
+              {Object.entries(metrics).map(([name, value]) => {
+                const percent = value === null ? null : Math.round(value * 100);
+                return (
+                  <div className="eval-metric-tile" key={name}>
+                    <span>{name.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)}</span>
+                    <strong>{percent === null ? 'N/A' : `${percent}%`}</strong>
+                    <div className="eval-progress-track" aria-hidden="true">
+                      <div className="eval-progress-fill" style={{ width: `${percent ?? 0}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
             <div className="table-scroll">
               <table>
                 <thead>

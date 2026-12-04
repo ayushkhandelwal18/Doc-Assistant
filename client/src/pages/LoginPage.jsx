@@ -14,6 +14,15 @@ function BrandMark() {
   );
 }
 
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7" rx="1.6" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const { user, ready, login } = useAuth();
   const location = useLocation();
@@ -116,7 +125,6 @@ export default function LoginPage() {
 
             {error && (
               <div className="form-error" role="alert">
-                <span aria-hidden="true">!</span>
                 {error}
               </div>
             )}
@@ -140,7 +148,7 @@ export default function LoginPage() {
           </form>
 
           <div className="login-security">
-            <span className="security-lock" aria-hidden="true">⌑</span>
+            <span className="security-lock" aria-hidden="true"><LockIcon /></span>
             <span>Your session is protected with secure, role-based access.</span>
           </div>
 
